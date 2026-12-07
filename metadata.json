@@ -1,0 +1,8 @@
+{
+  "name": "Remix Pocket Arcade · Home",
+  "description": "Your study hub as a player badge: today\u0027s task, decks, queue and weekly streak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
