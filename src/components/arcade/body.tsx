@@ -505,8 +505,8 @@ export const Dock: React.FC<DockProps> = ({
       aria-label="Hub Launcher Dock"
       className={
         sticky
-          ? 'sticky bottom-3 z-40 mx-auto mt-4 mb-[env(safe-area-inset-bottom)] w-fit max-w-[calc(100%-24px)] rounded-[26px] border-[3px] border-outline bg-paper/95 px-2.5 py-2 shadow-[0_5px_0_0_var(--shadow-ink),0_12px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
-          : 'fixed bottom-3 md:bottom-4 left-1/2 z-40 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-[26px] border-[3px] border-outline bg-paper/95 px-2.5 py-2 shadow-[0_5px_0_0_var(--shadow-ink),0_12px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
+          ? 'sticky bottom-3 z-40 mx-auto mt-4 mb-[env(safe-area-inset-bottom)] w-fit max-w-[calc(100%-24px)] rounded-[26px] border-[3px] border-outline bg-paper px-2.5 py-2 shadow-[0_5px_0_0_var(--shadow-ink),0_12px_24px_rgba(0,0,0,0.28)]'
+          : 'fixed bottom-3 md:bottom-4 left-1/2 z-40 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-[26px] border-[3px] border-outline bg-paper px-2.5 py-2 shadow-[0_5px_0_0_var(--shadow-ink),0_12px_24px_rgba(0,0,0,0.28)]'
       }
     >
       <div className="flex items-center gap-1 md:gap-2">

@@ -205,7 +205,7 @@ export const PocketArcadeDashboard: React.FC<PocketArcadeDashboardProps> = ({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-[2px]"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-label={`Daily Note ${dayISO}`}

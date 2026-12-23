@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Calendar,
@@ -603,18 +604,29 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
       </div>
 
       {/* Inline quick Quiz Editor modal */}
-      {quizEditorOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit lesson quiz"
-          onClick={() => setQuizEditorOpen(false)}
-        >
-          <div
-            className="pa-pop-in w-full max-w-xs rounded-[20px] border-[3px] border-outline bg-background p-4 text-foreground shadow-[0_6px_0_0_var(--shadow-ink)]"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {quizEditorOpen && (
+          <motion.div
+            key="lesson-quiz-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit lesson quiz"
+            onClick={() => setQuizEditorOpen(false)}
           >
+            <motion.div
+              key="lesson-quiz-modal-card"
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-xs rounded-[20px] border-[3px] border-outline bg-background p-4 text-foreground shadow-[0_6px_0_0_var(--shadow-ink)]"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
                 <span className="font-pixel text-[8px] text-muted-foreground">{unitBadge}</span>
@@ -693,9 +705,10 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                 Save
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Slide-down Connected Notes Cartridge Shelf */}
       {cartsOpen && (

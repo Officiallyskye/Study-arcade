@@ -986,7 +986,7 @@ export const HobbyNoteView: React.FC<HobbyNoteViewProps> = ({
               <div>
                 <span className="font-pixel text-[10px] text-muted-foreground">CRT Tint</span>
                 <div className="mt-1.5 grid grid-cols-3 sm:grid-cols-4 gap-1.5">
-                  {GBA_LCD_PRESETS.slice(0, 12).map((l) => {
+                  {GBA_LCD_PRESETS.map((l) => {
                     const active = noteSettings.lcd === l.id;
                     return (
                       <button
