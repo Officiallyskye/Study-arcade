@@ -339,8 +339,8 @@ export const HobbyRetroConsole: React.FC<HobbyRetroConsoleProps> = ({
               Pocket Archive II
             </span>
             {typeof totalEntries === 'number' && (
-              <span className="hidden sm:inline text-xs font-semibold opacity-75 tabular-nums whitespace-nowrap">
-                · {totalEntries} entries
+              <span className="inline-flex h-5 items-center rounded-md bg-black/10 px-1.5 font-pixel text-[9px] font-bold opacity-80 tabular-nums whitespace-nowrap">
+                {totalEntries}
               </span>
             )}
           </div>
@@ -349,11 +349,11 @@ export const HobbyRetroConsole: React.FC<HobbyRetroConsoleProps> = ({
             <button
               type="button"
               onClick={onOpenShellSettings}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-xl border-2 px-2.5 text-[11px] font-bold transition-transform active:scale-95 cursor-pointer ${catBtnSurface}`}
+              aria-label="Customize shell & CRT tint"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border-2 transition-transform active:scale-95 cursor-pointer ${catBtnSurface}`}
               title="Customize shell & CRT tint"
             >
               <Palette className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline">Shell</span>
             </button>
             <button
               type="button"
@@ -361,11 +361,12 @@ export const HobbyRetroConsole: React.FC<HobbyRetroConsoleProps> = ({
                 triggerMood('excited', 900);
                 onOpenCreate();
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border-2 border-outline px-3 text-xs font-bold text-[#1D1B19] shadow-[0_2px_0_0_var(--shadow-ink)] active:translate-y-0.5 cursor-pointer whitespace-nowrap shrink-0"
+              aria-label="New hobby entry"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border-2 border-outline px-2.5 text-xs font-bold text-[#1D1B19] shadow-[0_2px_0_0_var(--shadow-ink)] active:translate-y-0.5 cursor-pointer whitespace-nowrap shrink-0"
               style={{ backgroundColor: shellPalette.buttonAccent }}
             >
               <Plus className="h-3.5 w-3.5 stroke-[2.7]" />
-              <span>New Entry</span>
+              <span>New</span>
             </button>
           </div>
         </div>

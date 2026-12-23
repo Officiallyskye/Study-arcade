@@ -1,7 +1,7 @@
 # Pocket Arcade · Hub — Obsidian Plugin Architecture & Implementation Guide
 
 > **Plugin ID:** `hub` · **Name:** `Pocket Arcade · Hub` · **Min Obsidian Version:** `1.5.0` · **Mobile/Tablet Compatible:** Yes (`isDesktopOnly: false`)  
-> **Last Updated:** 2026-12-07
+> **Last Updated:** 2026-12-23
 
 This document records everything implemented so far for **Pocket Arcade · Hub** from the visual design system down to the vault indexer, codeblock processors, frontmatter contracts, and build pipeline. While the repository also includes a standalone React/Vite web preview for rapid testing and ZIP export, **all UI, data models, and write paths are designed around real Obsidian Markdown vaults** (desktop and Android tablets such as Honor Pad 10).
 
@@ -13,7 +13,7 @@ Pocket Arcade · Hub follows a **note-first, dual-runtime** architecture:
 
 - **Your Markdown vault is the single source of truth.** Subjects, lessons, projects, daily notes, and tasks remain ordinary `.md` files with standard YAML frontmatter and emoji Tasks syntax. The plugin never locks your study data inside an opaque database.
 - **One shared React UI core, two host adapters:**
-  - **Obsidian Runtime (`obsidian-plugin/src/`):** Native Obsidian `Plugin` bundling React 19 UI components into a single CommonJS `main.js` and scoped `styles.css`. Reads via `app.vault` and `app.metadataCache`, writes via `app.fileManager.processFrontMatter` and `app.vault.process`.
+  - **Obsidian Runtime (`obsidian-plugin/src/`):** Native Obsidian `Plugin` bundling React 19 UI components into a single CommonJS `main.js` and scoped `styles.css`. Reads via `app.vault` and `app.metadataCache`, writes via `app.fileManager.processFrontMatter` and `app.vault.process`. *(Exception: Daily Notes uses a dedicated imperative DOM engine, `daily-note-ui.ts`, so Obsidian's live Markdown editor stays central.)*
   - **Web Preview Runtime (`src/App.tsx` + `src/lib/use-arcade.ts`):** Interactive sandbox backed by `localStorage` for previewing themes, hero console modules, subject note layouts, and exporting the ready-to-install plugin ZIP.
 - **Zero lock-in with your existing ecosystem:** Designed to coexist cleanly with **Tasks**, **Templater**, **Dataview**, **Notebook Navigator**, and **Iconize** — with safe native fallbacks whenever an optional plugin is absent.
 
@@ -23,13 +23,18 @@ Pocket Arcade · Hub follows a **note-first, dual-runtime** architecture:
 
 Registered in `obsidian-plugin/src/plugin.ts` (`PocketArcadePlugin`):
 
-| Surface | Trigger / Type | React Host Mounted | Purpose |
+| Surface | Trigger / Type | React Host / Engine Mounted | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Dedicated Workspace View** | `ItemView` (`pocket-arcade-home`) via ribbon `gamepad-2` icon or Command Palette (`Open Pocket Arcade · Home`) | `PocketArcadeHost` | Full-tab Pocket Arcade Home dashboard |
-| **Home Embed Codeblock** | ` ```hub ``` ` inside any Markdown note (e.g. `00 - Hub/Home.md`) | `PocketArcadeHost` via `HubBlockChild` | Embeds the live homepage directly inside a note |
-| **Subject Note Codeblock** | ` ```subject ``` ` inside a `type: subject` note (supports optional `course: CODE` override line) | `SubjectNoteHost` via `SubjectBlockChild` | Renders the full interactive Pocket Arcade Subject Note dashboard above your note's Markdown sections (e.g. `## Tasks`) |
+| **Home Embed Codeblock** | ```` ```hub ``` ```` inside any Markdown note (e.g. `00 - Hub/Home.md`) | `PocketArcadeHost` via `HubBlockChild` | Embeds the live homepage directly inside a note |
+| **Subject Note Codeblock** | ```` ```subject ``` ```` inside a `type: subject` note (supports optional `course: CODE` override line) | `SubjectNoteHost` via `SubjectBlockChild` | Renders the handheld Subject Note console, Game Case, Quiz Keypad, and unit-grouped lesson inventory |
+| **Lesson Note Codeblock** | ```` ```lesson ``` ```` inside a lesson note | `LessonNoteHost` via `LessonBlockChild` | Horizontal handheld Lesson header inheriting parent subject palette, prev/next sequence controls, quick quiz editor, and linked cartridge shelf |
+| **Tasks Hub Codeblock** | ```` ```tasks-hub ``` ```` inside `Tasks.md` | `TasksHubHost` via `TasksBlockChild` | Task & project workbench (`⏳`/`📅` Tasks syntax, Tasks/Week/Board views, Quick Add, and project cards) |
+| **Hobby Hub Codeblock** | ```` ```hobby-hub ``` ```` inside `Hobby.md` | `HobbyHubHost` via `HobbyBlockChild` | Retro archive console and entry tracker for personal hobbies |
+| **Budget Hub Codeblock** | ```` ```budget-hub ``` ```` inside `Budget.md` | `BudgetHubHost` via `BudgetBlockChild` | Spending & wallet tracker integrated with daily note lines |
+| **Daily Note UI** | Injected automatically on daily notes | `DailyNoteUiEngine` (`daily-note-ui.ts`) | Time-of-day check-in header above the native Markdown editor with collapsible drawers below |
 | **Empty New Tab Replacement** | Optional `active-leaf-change` hook (`replaceNewTab` setting) | `PocketArcadeHost` | Automatically swaps newly opened `empty` tabs to Pocket Arcade · Home |
-| **Plugin Settings Tab** | `PocketArcadeSettingTab` (`Settings → Pocket Arcade · Hub`) | Native Obsidian `Setting` API | Configures theme, player number, vault folders, plugin integrations, and New Tab behavior |
+| **Plugin Settings Tab** | `PocketArcadeSettingTab` (`Settings → Pocket Arcade · Hub`) | Native Obsidian `Setting` API | Configures theme, vault folders, plugin integrations, Daily Note check-in editor, and New Tab behavior |
 
 ### Vault Reactivity & Debounced Refresh
 `PocketArcadePlugin` listens to four Obsidian lifecycle events and funnels them through a single **350 ms debounced** `scheduleRefresh()` broadcaster:
@@ -81,8 +86,8 @@ Pocket Arcade is styled as a **tactile handheld study console** inspired by retr
 
 ### 3.4 Tablet Performance Rules
 Because Obsidian on Android tablets (WebView) slows down heavily under GPU blur compositing and full-screen spring modals:
-- **Zero `backdrop-blur`** in the module organizer, icon picker, and subject note overlays (solid translucent scrims only).
-- **Pure CSS `.pa-tray-in` transitions** instead of heavy JS layout animations for drawers/popovers.
+- **Zero `backdrop-blur` across all components** (Dock, module organizer, icon picker, and all modal overlays use solid surfaces or translucent scrims).
+- **Respect `.pa-anim-lite` and `prefers-reduced-motion`** for lightweight transitions on mobile/tablet WebViews.
 - **Compact floating overlays** rather than full-viewport modal sheets.
 
 ---
@@ -91,41 +96,71 @@ Because Obsidian on Android tablets (WebView) slows down heavily under GPU blur 
 
 ```text
 ├── obsidian-plugin/src/
-│   ├── plugin.ts                  # Plugin entry: ItemView, ```hub``` & ```subject``` processors, settings tab, vault listeners
+│   ├── plugin.ts                  # Plugin entry: ItemView, all 6 codeblock processors, DailyNoteUiEngine, settings tab, vault listeners
 │   ├── types.ts                   # HubPluginSettings interface & defaults (persisted in data.json)
 │   ├── PocketArcadeHost.tsx       # Obsidian wrapper for homepage dashboard + optimistic VaultBridgeActions
 │   ├── SubjectNoteHost.tsx        # Obsidian wrapper for ```subject``` codeblock + frontmatter/lesson/project sync
+│   ├── LessonNoteHost.tsx         # Obsidian wrapper for ```lesson``` codeblock + sibling sequence & linked cartridges
+│   ├── TasksHubHost.tsx           # Obsidian wrapper for ```tasks-hub``` codeblock
+│   ├── HobbyHubHost.tsx           # Obsidian wrapper for ```hobby-hub``` codeblock
+│   ├── BudgetHubHost.tsx          # Obsidian wrapper for ```budget-hub``` codeblock
+│   ├── daily-note-ui.ts           # Imperative DOM check-in header & collapsible drawers for live Daily Notes
+│   ├── iconize.ts                 # Iconize & vault icon resolution helpers
 │   ├── vault-index.ts             # Full vault indexer: subjects, lessons, tasks, icons, daily notes, streak, health report
-│   └── vault-actions.ts           # Safe non-destructive vault writers (tasks, lesson status/confidence/quiz, Templater, projects)
+│   ├── vault-actions.ts           # Safe non-destructive vault writers (tasks, lesson status/confidence/quiz, Templater, projects)
+│   └── styles/
+│       ├── scoped-base-reset.css  # Pre-utility reset scoped under body .pa-root.pa-root
+│       └── obsidian-host.css      # Obsidian layout, Daily Note UI, and reduced-motion rules
 │
 ├── src/lib/
-│   ├── arcade.ts                  # Core types (ArcadeState, SubjectDeck, LessonNote, VaultTask) & state reducers
-│   ├── hero-modules.ts            # HeroConfig schema, 4 console bays, 13 modules, presets, creative screen options, margin presets
-│   ├── subject-note.ts            # Shared subject note schema, 8 color presets, dual confidence codec, quiz deduplication, templates
+│   ├── arcade.ts                  # Core types (ArcadeState, SubjectDeck, LessonNote, VaultTask) & appearance helpers
+│   ├── hero-modules.ts            # HeroConfig schema, console bays, modules, presets, margin presets
+│   ├── subject-note.ts            # Subject schema, shell/LCD palettes, dual confidence codec, quiz dedup, templates
+│   ├── lesson-note.ts             # Lesson sequence sorting, badges, and templates
+│   ├── tasks-hub.ts               # Tasks emoji syntax, smart input parser, project progress, stub generator
+│   ├── daily-note.ts              # Daily Note UI settings schema, time-of-day tones, check-in defaults
+│   ├── hobby-hub.ts               # Hobby archive schema, sorting, and helpers
+│   ├── budget-hub.ts              # Budget period calculations and daily note entry helpers
+│   ├── icon-resolver.ts           # Shared icon resolution utilities
 │   ├── vault-bridge.ts            # VaultBridgeActions & VaultHealthReport runtime-agnostic contracts
 │   └── use-arcade.ts              # Web preview localStorage hook
 │
 ├── src/components/arcade/
-│   ├── PocketArcadeDashboard.tsx  # Main homepage layout shell + whole-screen margin preset wrapper + Web subject preview switch
-│   ├── badge.tsx                  # Player ID hero console, avatar screen, tap-to-wink, CRT monitor, dynamic bay rendering
-│   ├── AvatarFaceScreen.tsx       # 8 expressive SVG faces + auto-mood reactivity
-│   ├── ModuleInventory.tsx        # Compact floating cream-bezel 4×4 cartridge grid + attached 3-tab charcoal drawer
-│   ├── decks.tsx                  # Trading-card subject decks grid + lightweight Icon Picker modal
-│   ├── body.tsx                   # Tasks queue, filters, quick scheduling, continue banner, bottom dock
-│   ├── SubjectNoteView.tsx        # Shared note-first Subject Note interface (used by Obsidian ```subject``` & Web preview)
-│   ├── settings.tsx               # In-app settings sheet (theme, player ID, vault health diagnostics)
+│   ├── PocketArcadeDashboard.tsx  # Main homepage layout shell + Web preview routing
+│   ├── badge.tsx                  # Player ID hero console, avatar screen, CRT monitor, dynamic bay rendering
+│   ├── AvatarFaceScreen.tsx       # Expressive SVG faces + auto-mood reactivity
+│   ├── ModuleInventory.tsx        # Floating cartridge grid + module organizer drawer
+│   ├── PeriodFilterBar.tsx        # Compact Year/Semester/Term period selector
+│   ├── decks.tsx                  # Trading-card subject decks grid + Icon Picker modal
+│   ├── body.tsx                   # Tasks queue, filters, continue card, solid floating Dock
+│   ├── SubjectNoteView.tsx        # Shared Subject Note view (+ SubjectGbaHeader, SubjectCollectionCase, SubjectInventoryBinder, SubjectQuizKeypad, SubjectQuizCalculator, SubjectLessonWorkspace)
+│   ├── LessonNoteView.tsx         # Shared Lesson Note handheld header (+ LessonCartridgeShelf)
+│   ├── TasksNoteView.tsx          # Shared Tasks Hub view (+ TaskWorkbenchConsole, TaskWorkbenchCards, TaskWorkbenchModals, TaskBoardView, TaskPlanningBoard)
+│   ├── HobbyNoteView.tsx          # Shared Hobby Hub view (+ HobbyRetroConsole, HobbyCards, HobbyModals)
+│   ├── BudgetNoteView.tsx         # Shared Budget Hub view (+ BudgetModals)
+│   ├── DailyNoteView.tsx          # Web preview sandbox for Daily Note UI
+│   ├── settings.tsx               # In-app settings sheet (theme, vault health diagnostics)
 │   ├── ObsidianExportSheet.tsx    # Web-only ZIP packager for installing/updating the plugin
 │   └── icons.tsx                  # Lucide deck icon mapper
+│
+├── tests/
+│   ├── lcd-contrast.test.ts       # WCAG AA contrast & normalization checks for all 12 GBA_LCD_PRESETS
+│   └── parsers.test.ts            # Unit tests for wikilinks, confidence round-trips, Tasks syntax, lesson sorting, project stubs
+│
+├── docs/reference/aistudio/       # Archived AI Studio reference screenshots, PDFs, and design drafts (outside public/)
 │
 ├── scripts/
 │   └── build-obsidian-plugin.mjs  # esbuild CJS bundler + Tailwind v4 scoped CSS compiler + starter notes generator
 │
 └── public/obsidian-export/        # Generated distributable artifacts
     ├── manifest.json
-    ├── main.js                    # Minified CJS bundle (~552 KB)
-    ├── styles.css                 # Scoped under .pa-root with unwrapped @layer
+    ├── main.js                    # Minified CJS bundle (~1.2 MB)
+    ├── styles.css                 # Scoped under body .pa-root.pa-root with unwrapped @layer
     ├── Home.md                    # Starter note with ```hub``` codeblock
-    └── Subject Template (Unit).md # Starter template with ```subject``` codeblock & Tasks block
+    ├── Tasks.md                   # Starter note with ```tasks-hub``` codeblock
+    ├── Hobby.md                   # Starter note with ```hobby-hub``` codeblock
+    ├── Budget.md                  # Starter note with ```budget-hub``` codeblock
+    └── * Template*.md             # Subject, Lesson, Project, Hobby, and Daily Note templates
 ```
 
 ---

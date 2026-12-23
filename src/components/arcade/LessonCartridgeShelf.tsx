@@ -62,13 +62,16 @@ export const LessonCartridgeShelf: React.FC<LessonCartridgeShelfProps> = ({
   };
 
   return (
-    <div className="pa-drawer-down pa-card-frame mt-2.5 rounded-[18px] bg-[#1E2228] px-3 py-3 text-[#F3EFE6]">
+    <div className="pa-card-frame mt-2.5 rounded-[18px] bg-[#1E2228] px-3 py-3 text-[#F3EFE6]">
       {/* Header strip */}
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="pa-diag-stripe h-2.5 w-4 shrink-0 text-white/30" aria-hidden="true" />
           <span className="font-pixel text-[8px] font-bold tracking-wider text-white/75 truncate">
-            CONNECTED CARTRIDGES ({notes.length})
+            LINKED
+          </span>
+          <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded bg-white/12 px-1 font-pixel text-[7.5px] font-bold text-white/85 tabular-nums">
+            {notes.length}
           </span>
         </div>
 

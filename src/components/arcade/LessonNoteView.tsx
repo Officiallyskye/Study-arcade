@@ -232,11 +232,12 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
               <button
                 type="button"
                 onClick={onBackToSubject}
-                className="inline-flex h-6 items-center gap-1 rounded-lg border border-black/25 bg-black/15 px-2 font-pixel text-[7.5px] font-bold hover:bg-black/25 cursor-pointer"
+                aria-label="Back to subject"
+                title="Back to subject"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/25 bg-black/15 hover:bg-black/25 cursor-pointer"
                 style={{ color: shellText }}
               >
-                <ArrowLeft className="h-3 w-3" />
-                <span>BACK</span>
+                <ArrowLeft className="h-3.5 w-3.5" />
               </button>
             )}
             <span className="pa-diag-stripe h-2.5 w-4 shrink-0 opacity-65" aria-hidden="true" />
@@ -346,7 +347,7 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                     style={{
                       borderColor: lcd.ink,
                       backgroundColor: lcd.ink,
-                      color: lcd.bg,
+                      color: lcd.swatch,
                     }}
                     title={parent.courseTitle ? `Open ${parent.courseNumber} — ${parent.courseTitle}` : parent.courseNumber}
                   >
@@ -420,20 +421,25 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeStatus?.(nextLessonStatus(meta.status))}
-                    title="Tap to cycle completion status"
-                    className="inline-flex h-7 items-center overflow-hidden rounded-full border-2 font-pixel text-[7.5px] font-bold active:scale-95 transition-transform cursor-pointer"
-                    style={{ borderColor: lcd.ink }}
+                    title={`Status: ${statusInfo.label} (tap to cycle)`}
+                    aria-label={`Lesson status: ${statusInfo.label}`}
+                    className="inline-flex h-7 items-center gap-1 rounded-full border-2 px-2.5 font-pixel text-[7.5px] font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                    style={
+                      meta.status === 'done'
+                        ? {
+                            borderColor: lcd.ink,
+                            backgroundColor: lcd.ink,
+                            color: lcd.swatch,
+                          }
+                        : {
+                            borderColor: lcd.ink,
+                            backgroundColor: 'transparent',
+                            color: lcd.ink,
+                          }
+                    }
                   >
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5" style={{ color: lcd.ink }}>
-                      <StatusIcon className="h-3 w-3 shrink-0" />
-                      <span>STATUS</span>
-                    </span>
-                    <span
-                      className="inline-flex h-full items-center px-2"
-                      style={{ backgroundColor: lcd.ink, color: lcd.bg }}
-                    >
-                      {statusInfo.short}
-                    </span>
+                    <StatusIcon className="h-3 w-3 shrink-0" />
+                    <span>{statusInfo.short}</span>
                   </button>
 
                   {/* 2. Confidence Level pill (1–3 dots) */}
@@ -441,11 +447,11 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                     type="button"
                     onClick={() => onChangeConfidence?.(cycleConfidenceLevel(meta.confidence))}
                     title="Tap to cycle confidence level (1–3)"
-                    className="inline-flex h-7 items-center overflow-hidden rounded-full border-2 font-pixel text-[7.5px] font-bold active:scale-95 transition-transform cursor-pointer"
+                    aria-label={`Confidence level: ${CONF_LABEL[confDots]}`}
+                    className="inline-flex h-7 items-center overflow-hidden rounded-full border-2 font-pixel text-[7.5px] font-bold active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
                     style={{ borderColor: lcd.ink }}
                   >
                     <span className="inline-flex items-center gap-1 px-2 py-0.5" style={{ color: lcd.ink }}>
-                      <span>CONF</span>
                       <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                         {[1, 2, 3].map((dot) => (
                           <span
@@ -461,7 +467,7 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                     </span>
                     <span
                       className="inline-flex h-full items-center px-1.5"
-                      style={{ backgroundColor: lcd.ink, color: lcd.bg }}
+                      style={{ backgroundColor: lcd.ink, color: lcd.swatch }}
                     >
                       {CONF_LABEL[confDots]}
                     </span>
@@ -474,7 +480,7 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                       if (onSaveQuickQuiz) openQuizEditor();
                     }}
                     title={onSaveQuickQuiz ? 'Tap to edit quiz date & score' : quizSummary.label}
-                    className={`inline-flex h-7 items-center overflow-hidden rounded-full border-2 font-pixel text-[7.5px] font-bold transition-transform ${
+                    className={`inline-flex h-7 items-center overflow-hidden rounded-full border-2 font-pixel text-[7.5px] font-bold transition-transform whitespace-nowrap ${
                       onSaveQuickQuiz ? 'active:scale-95 cursor-pointer' : 'cursor-default'
                     }`}
                     style={{ borderColor: lcd.ink }}
@@ -485,7 +491,7 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                     </span>
                     <span
                       className="inline-flex h-full items-center gap-0.5 px-1.5"
-                      style={{ backgroundColor: lcd.ink, color: lcd.bg }}
+                      style={{ backgroundColor: lcd.ink, color: lcd.swatch }}
                     >
                       {quizSummary.done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                       <span>{quizSummary.tag}</span>
@@ -497,18 +503,17 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
                     type="button"
                     onClick={() => setCartsOpen((v) => !v)}
                     aria-expanded={cartsOpen}
+                    aria-label={`${connectedNotes.length} connected ${connectedNotes.length === 1 ? 'note' : 'notes'}`}
                     title="Toggle connected-note cartridges"
-                    className="ml-auto inline-flex h-7 items-center gap-1 rounded-full border-2 px-2.5 font-pixel text-[7.5px] font-bold active:scale-95 transition-transform cursor-pointer"
+                    className="ml-auto inline-flex h-7 items-center gap-1 rounded-full border-2 px-2.5 font-pixel text-[7.5px] font-bold tabular-nums active:scale-95 transition-colors cursor-pointer whitespace-nowrap"
                     style={{
                       borderColor: lcd.ink,
                       backgroundColor: cartsOpen ? lcd.ink : 'transparent',
-                      color: cartsOpen ? lcd.bg : lcd.ink,
+                      color: cartsOpen ? lcd.swatch : lcd.ink,
                     }}
                   >
                     <Layers className="h-3 w-3 shrink-0" />
-                    <span>
-                      {connectedNotes.length} {connectedNotes.length === 1 ? 'CART' : 'CARTS'}
-                    </span>
+                    <span>{connectedNotes.length}</span>
                   </button>
                 </div>
               </div>
@@ -711,17 +716,28 @@ export const LessonNoteView: React.FC<LessonNoteViewProps> = ({
       </AnimatePresence>
 
       {/* Slide-down Connected Notes Cartridge Shelf */}
-      {cartsOpen && (
-        <LessonCartridgeShelf
-          notes={connectedNotes}
-          accentColor={parent.shell}
-          onOpenNote={onOpenNote}
-          onSearchVaultNotes={onSearchVaultNotes}
-          onLinkRelatedNote={onLinkRelatedNote}
-          onUnlinkRelatedNote={onUnlinkRelatedNote}
-          onResolveAssetUrl={onResolveAssetUrl}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {cartsOpen && (
+          <motion.div
+            key="lesson-cartridge-shelf"
+            initial={{ opacity: 0, height: 0, y: -6 }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <LessonCartridgeShelf
+              notes={connectedNotes}
+              accentColor={parent.shell}
+              onOpenNote={onOpenNote}
+              onSearchVaultNotes={onSearchVaultNotes}
+              onLinkRelatedNote={onLinkRelatedNote}
+              onUnlinkRelatedNote={onUnlinkRelatedNote}
+              onResolveAssetUrl={onResolveAssetUrl}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Subtle shared bottom rule separating the console from Markdown lesson notes */}
       <hr className="pa-divider mt-4" />

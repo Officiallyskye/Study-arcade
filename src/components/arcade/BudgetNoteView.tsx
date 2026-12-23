@@ -307,21 +307,19 @@ export const BudgetNoteView: React.FC<BudgetNoteViewProps> = ({
                       <button
                         type="button"
                         onClick={onBackToHub}
-                        className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg border-[1.5px] px-2 py-0.5 font-pixel text-[9px] font-bold cursor-pointer ${
+                        aria-label="Back to Hub"
+                        title="Back to Hub"
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border-[1.5px] cursor-pointer ${
                           shell.isLight
                             ? 'border-[#231F1C]/35 bg-[#231F1C]/10 text-[#231F1C] hover:bg-[#231F1C]/18'
                             : 'border-white/35 bg-black/18 text-hero-light hover:bg-black/28'
                         }`}
                       >
-                        <ArrowLeft className="h-3 w-3" />
-                        <span>HUB</span>
+                        <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <span className="font-pixel text-[10px] sm:text-[11px] font-bold whitespace-nowrap">
-                      BUDGET 01
-                    </span>
-                    <span className="font-pixel text-[10px] opacity-80 truncate">
-                      · {metrics.periodTitle.toUpperCase()}
+                    <span className="font-display text-sm sm:text-base font-bold tracking-tight whitespace-nowrap truncate">
+                      Budget
                     </span>
                   </div>
 
@@ -335,11 +333,14 @@ export const BudgetNoteView: React.FC<BudgetNoteViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setTodayDrawerOpen(true)}
+                      aria-label={`Inspect today's spending and tasks (${today})`}
                       title={`Inspect today's spending & tasks (${today})`}
-                      className="surface-white flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-outline bg-surface-card px-2.5 text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer"
+                      className="surface-white flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-outline bg-surface-card px-2.5 text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer whitespace-nowrap"
                     >
                       <Calendar className="h-3.5 w-3.5 text-terra-deep" />
-                      <span className="font-pixel text-[9px] font-bold">Today</span>
+                      <span className="hidden min-[460px]:inline font-pixel text-[9px] font-bold">
+                        Today
+                      </span>
                     </button>
                     {(onOpenDailyNoteModal || onOpenNote) && (
                       <button
@@ -353,13 +354,11 @@ export const BudgetNoteView: React.FC<BudgetNoteViewProps> = ({
                             onOpenNote(todayNotePath, e.metaKey || e.ctrlKey);
                           }
                         }}
+                        aria-label={`Open today's daily note (${today})`}
                         title={`Open today's daily note (${today})`}
-                        className="surface-white flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-outline bg-surface-card px-2.5 text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer"
+                        className="surface-white flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-outline bg-surface-card text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span className="hidden min-[520px]:inline font-pixel text-[9px] font-bold">
-                          Daily
-                        </span>
+                        <ExternalLink className="h-4 w-4" />
                       </button>
                     )}
                     <motion.button

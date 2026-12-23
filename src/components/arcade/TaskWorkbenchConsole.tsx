@@ -861,7 +861,7 @@ export const TaskConsoleModal: React.FC<{
                           style={{
                             borderColor: active ? lcd.ink : `${lcd.ink}30`,
                             backgroundColor: active ? lcd.ink : 'transparent',
-                            color: active ? lcd.bg : lcd.ink,
+                            color: active ? lcd.swatch : lcd.ink,
                           }}
                         >
                           {tab.label.toUpperCase()}

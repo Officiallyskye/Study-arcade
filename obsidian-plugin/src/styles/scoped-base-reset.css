@@ -1,0 +1,70 @@
+/* Placed BEFORE Tailwind utilities so every utility cleanly overrides the base reset,
+   while still beating Obsidian's mobile theme button/input defaults. */
+body .pa-root.pa-root {
+  background-color: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+body .pa-root.pa-root *,
+body .pa-root.pa-root *::before,
+body .pa-root.pa-root *::after {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 0;
+  border-color: var(--color-border);
+}
+
+body .pa-root.pa-root h1,
+body .pa-root.pa-root h2,
+body .pa-root.pa-root h3,
+body .pa-root.pa-root p {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+body .pa-root.pa-root button,
+body .pa-root.pa-root input,
+body .pa-root.pa-root select,
+body .pa-root.pa-root textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  width: auto;
+  max-width: none;
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-width: 0;
+  line-height: inherit;
+  white-space: normal;
+  font-weight: inherit;
+  text-align: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+body .pa-root.pa-root textarea {
+  white-space: pre-wrap;
+}
+
+body .pa-root.pa-root img,
+body .pa-root.pa-root svg {
+  display: block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  max-width: none;
+}

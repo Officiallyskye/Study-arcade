@@ -2832,6 +2832,9 @@ body .pa-root.pa-root .max-w-xs {
 body .pa-root.pa-root .min-w-0 {
     min-width: 0px;
   }
+body .pa-root.pa-root .min-w-\[18px\] {
+    min-width: 18px;
+  }
 body .pa-root.pa-root .min-w-\[20px\] {
     min-width: 20px;
   }
@@ -6567,14 +6570,14 @@ body .pa-root.pa-root .disabled\:opacity-50:disabled {
 body .pa-root.pa-root .disabled\:opacity-60:disabled {
     opacity: 60%;
   }
+@media (width >= 460px) {
+    body .pa-root.pa-root .min-\[460px\]\:inline {
+      display: inline;
+    }
+  }
 @media (width >= 480px) {
     body .pa-root.pa-root .min-\[480px\]\:block {
       display: block;
-    }
-  }
-@media (width >= 520px) {
-    body .pa-root.pa-root .min-\[520px\]\:inline {
-      display: inline;
     }
   }
 @media (width >= 540px) {
