@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Download, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import {
+  ArcadeAnimationMode,
+  ArcadeFontMode,
+  ArcadeOutlineMode,
   ArcadeSettings,
   ArcadeState,
   ArcadeTheme,
@@ -26,6 +29,23 @@ const THEME_OPTIONS: Array<{ id: ArcadeTheme; label: string; icon: React.Compone
   { id: 'auto', label: 'Auto', icon: Monitor },
 ];
 
+const ANIMATION_OPTIONS: Array<{ id: ArcadeAnimationMode; label: string }> = [
+  { id: 'none', label: 'None' },
+  { id: 'lite', label: 'Lite' },
+  { id: 'full', label: 'Full' },
+];
+
+const FONT_OPTIONS: Array<{ id: ArcadeFontMode; label: string }> = [
+  { id: 'arcade', label: 'Arcade' },
+  { id: 'system', label: 'System' },
+];
+
+const OUTLINE_OPTIONS: Array<{ id: ArcadeOutlineMode; label: string }> = [
+  { id: 'full', label: 'Full' },
+  { id: 'subtle', label: 'Subtle' },
+  { id: 'none', label: 'None' },
+];
+
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   open,
   onOpenChange,
@@ -42,6 +62,11 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const unplannedCount = getUnplannedDeadlines(state.tasks, today, 5).length;
   const isObsidian = health?.mode === 'obsidian';
   const currentTheme: ArcadeTheme = state.settings.theme ?? (isObsidian ? 'auto' : 'light');
+  const currentAnim: ArcadeAnimationMode = state.settings.animationMode ?? 'full';
+  const currentFont: ArcadeFontMode = state.settings.fontMode ?? 'arcade';
+  const currentOutline: ArcadeOutlineMode = state.settings.outlineMode ?? 'full';
+  const syncDeckColors = state.settings.syncDeckColors !== false;
+  const showDock = state.settings.showDock !== false;
 
   return (
     <AnimatePresence>
@@ -50,7 +75,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Settings"
@@ -107,7 +132,78 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               </div>
             </div>
 
-            <label className="mt-4 block">
+            <div className="mt-3.5">
+              <span className="font-pixel text-[10px] text-muted-foreground">Animations</span>
+              <div className="mt-1.5 grid grid-cols-3 gap-2 rounded-2xl border-2 border-line bg-paper p-1.5">
+                {ANIMATION_OPTIONS.map((opt) => {
+                  const active = currentAnim === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChange({ ...state.settings, animationMode: opt.id })}
+                      className={`flex min-h-[38px] items-center justify-center rounded-xl border-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-outline bg-surface-card text-foreground shadow-[0_2px_0_0_var(--shadow-ink)]'
+                          : 'border-transparent text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-3.5 grid grid-cols-2 gap-3">
+              <div>
+                <span className="font-pixel text-[10px] text-muted-foreground">Typography</span>
+                <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-2xl border-2 border-line bg-paper p-1">
+                  {FONT_OPTIONS.map((opt) => {
+                    const active = currentFont === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onChange({ ...state.settings, fontMode: opt.id })}
+                        className={`flex min-h-[36px] items-center justify-center rounded-xl border-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'border-outline bg-surface-card text-foreground shadow-[0_2px_0_0_var(--shadow-ink)]'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="font-pixel text-[10px] text-muted-foreground">Outlines</span>
+                <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-2xl border-2 border-line bg-paper p-1">
+                  {OUTLINE_OPTIONS.map((opt) => {
+                    const active = currentOutline === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onChange({ ...state.settings, outlineMode: opt.id })}
+                        className={`flex min-h-[36px] items-center justify-center rounded-xl border-2 px-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'border-outline bg-surface-card text-foreground shadow-[0_2px_0_0_var(--shadow-ink)]'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <label className="mt-3.5 block">
               <span className="font-pixel text-[10px] text-muted-foreground">Player number</span>
               <input
                 value={state.settings.player}
@@ -119,29 +215,71 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     player: e.target.value.replace(/\D/g, ''),
                   })
                 }
-                className="mt-1.5 h-12 w-full rounded-2xl border-2 border-line bg-paper px-4 font-display text-lg font-semibold text-foreground focus:border-outline focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-2xl border-2 border-line bg-paper px-4 font-display text-lg font-semibold text-foreground focus:border-outline focus:outline-none"
               />
             </label>
 
-            <div className="mt-4 flex min-h-14 items-center justify-between rounded-2xl border-2 border-line bg-paper px-4">
-              <span className="text-[15px] font-medium text-foreground">Vibrate on tap</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={state.settings.haptics}
-                onClick={() =>
-                  onChange({ ...state.settings, haptics: !state.settings.haptics })
-                }
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-outline transition-colors cursor-pointer ${
-                  state.settings.haptics ? 'bg-terra' : 'bg-line'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 rounded-full bg-surface-card border border-outline transition-transform ${
-                    state.settings.haptics ? 'translate-x-5' : 'translate-x-0.5'
+            <div className="mt-3.5 space-y-2">
+              <div className="flex min-h-12 items-center justify-between rounded-2xl border-2 border-line bg-paper px-4">
+                <span className="text-sm font-medium text-foreground">Sync deck colors</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={syncDeckColors}
+                  onClick={() =>
+                    onChange({ ...state.settings, syncDeckColors: !syncDeckColors })
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-outline transition-colors cursor-pointer ${
+                    syncDeckColors ? 'bg-teal' : 'bg-line'
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-surface-card border border-outline transition-transform ${
+                      syncDeckColors ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex min-h-12 items-center justify-between rounded-2xl border-2 border-line bg-paper px-4">
+                <span className="text-sm font-medium text-foreground">Show bottom dock</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showDock}
+                  onClick={() => onChange({ ...state.settings, showDock: !showDock })}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-outline transition-colors cursor-pointer ${
+                    showDock ? 'bg-teal' : 'bg-line'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-surface-card border border-outline transition-transform ${
+                      showDock ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex min-h-12 items-center justify-between rounded-2xl border-2 border-line bg-paper px-4">
+                <span className="text-sm font-medium text-foreground">Vibrate on tap</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={state.settings.haptics}
+                  onClick={() =>
+                    onChange({ ...state.settings, haptics: !state.settings.haptics })
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-outline transition-colors cursor-pointer ${
+                    state.settings.haptics ? 'bg-terra' : 'bg-line'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-surface-card border border-outline transition-transform ${
+                      state.settings.haptics ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 rounded-2xl border-2 border-line bg-paper p-3.5">

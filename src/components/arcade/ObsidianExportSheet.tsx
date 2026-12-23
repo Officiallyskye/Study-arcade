@@ -29,6 +29,8 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
   const [subjectFolders, setSubjectFolders] = useState('01 - BS Nursing');
   const [lessonFolders, setLessonFolders] = useState('01 - BS Nursing');
   const [taskFolders, setTaskFolders] = useState('06 - Inbox/TaskForge, 01 - BS Nursing');
+  const [projectFolders, setProjectFolders] = useState('04 - Projects, 01 - BS Nursing, 00 - Hub/Projects');
+  const [hobbyFolders, setHobbyFolders] = useState('03 - Hobby');
   const [dailyNotesFolder, setDailyNotesFolder] = useState('02 - Personal/Daily');
   const [useDataviewFallback, setUseDataviewFallback] = useState(true);
   const [syncIcons, setSyncIcons] = useState(true);
@@ -54,7 +56,12 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
         subjectFolders: parseList(subjectFolders),
         lessonFolders: parseList(lessonFolders),
         taskFolders: parseList(taskFolders),
+        projectFolders: parseList(projectFolders),
+        projectTemplate: 'Templates/Project Template.md',
+        hobbyFolders: parseList(hobbyFolders),
+        hobbyTemplate: 'Templates/Hobby Template.md',
         dailyNotesFolder: dailyNotesFolder.trim() || '02 - Personal/Daily',
+        baseBalancePath: '02 - Personal/Base Balance.md',
         useDataviewFallback,
         readNotebookNavigatorIcons: syncIcons,
         readIconizeIcons: syncIcons,
@@ -63,10 +70,8 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
         dockLinks: {
           nursing: '00 - Hub/Home.md',
           tasks: '00 - Hub/Tasks.md',
-          movies: '00 - Hub/Movies.md',
-          games: '00 - Hub/Games.md',
+          hobby: '00 - Hub/Hobby.md',
           budget: '00 - Hub/Budget.md',
-          projects: '00 - Hub/Projects.md',
         },
         continueLessonTitle: state.lesson.title,
         continueStep: state.lesson.step,
@@ -78,7 +83,7 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
   };
 
   const fetchExportAsset = async (name: string): Promise<string> => {
-    const res = await fetch(`/obsidian-export/${name}`);
+    const res = await fetch(`/obsidian-export/${encodeURIComponent(name)}`);
     if (!res.ok) {
       throw new Error(`Could not load ${name} (${res.status})`);
     }
@@ -91,11 +96,32 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
     setStatusMessage(null);
 
     try {
-      const [manifest, mainJs, stylesCss, homeMd] = await Promise.all([
+      const [
+        manifest,
+        mainJs,
+        stylesCss,
+        homeMd,
+        tasksMd,
+        hobbyMd,
+        budgetMd,
+        subjectTemplateMd,
+        lessonTemplateMd,
+        projectTemplateMd,
+        hobbyTemplateMd,
+        dailyNoteTemplateMd,
+      ] = await Promise.all([
         fetchExportAsset('manifest.json'),
         fetchExportAsset('main.js'),
         fetchExportAsset('styles.css'),
         fetchExportAsset('Home.md'),
+        fetchExportAsset('Tasks.md'),
+        fetchExportAsset('Hobby.md'),
+        fetchExportAsset('Budget.md'),
+        fetchExportAsset('Subject Template (Unit).md'),
+        fetchExportAsset('Lesson Template (Unit).md'),
+        fetchExportAsset('Project Template.md'),
+        fetchExportAsset('Hobby Template.md'),
+        fetchExportAsset('Daily Note Template.md'),
       ]);
 
       const dataJson = buildCustomDataJson();
@@ -103,7 +129,13 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
 
 1. Copy the \`hub/\` folder into \`<YourVault>/.obsidian/plugins/hub/\`.
 2. Open Obsidian Settings -> Community Plugins -> enable **Pocket Arcade · Hub**.
-3. Open from the gamepad ribbon icon, Command Palette ("Open Pocket Arcade · Home"), or paste \`Home.md\` into \`00 - Hub/Home.md\`.
+3. Open Home from the gamepad ribbon icon, Command Palette ("Open Pocket Arcade · Home"), or paste \`Home.md\` into \`00 - Hub/Home.md\`.
+4. Drop \`Tasks.md\` into \`00 - Hub/Tasks.md\` and \`Templates/Project Template.md\` into your Templates folder (or tap the Tasks icon in the Hub dock to auto-create it with \`\`\`tasks-hub\`\`\`).
+5. Drop \`Hobby.md\` into \`00 - Hub/Hobby.md\` and \`Templates/Hobby Template.md\` into your Templates folder (or tap Hobby in the Hub dock to auto-create it with \`\`\`hobby-hub\`\`\`).
+6. Drop \`Budget.md\` into \`00 - Hub/Budget.md\` (or tap Budget in the Hub dock to auto-create it with \`\`\`budget-hub\`\`\`, syncing with \`\`\`02 - Personal/Daily/YYYY-MM-DD.md\`\`\` and \`\`\`Base Balance.md\`\`\`).
+7. Daily Notes are now **zero-codeblock and built into Pocket Arcade · Hub** — no \`DailyConfig.md\`, no vault script, and no separate \`daily-ui\` plugin needed. Use \`Templates/Daily Note Template.md\` (with \`cssclasses: [daily]\`), customize options inside **Settings → Pocket Arcade · Hub → Daily Notes UI**, and **disable the old standalone \`daily-ui\` plugin** to avoid duplicate banners.
+8. For Subject Notes, drop \`Templates/Subject Template (Unit).md\` into your Templates folder — or replace the old \`dataviewjs\` block inside existing subject notes with \`\`\`subject\`\`\`.
+9. For Lesson Notes, drop \`Templates/Lesson Template (Unit).md\` into your Templates folder — or replace the old \`dataviewjs\` header inside existing lesson notes with \`\`\`lesson\`\`\`.
 `;
 
       const zip = new JSZip();
@@ -114,6 +146,14 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
       pluginFolder?.file('data.json', dataJson);
 
       zip.file('00 - Hub/Home.md', homeMd);
+      zip.file('00 - Hub/Tasks.md', tasksMd);
+      zip.file('00 - Hub/Hobby.md', hobbyMd);
+      zip.file('00 - Hub/Budget.md', budgetMd);
+      zip.file('Templates/Subject Template (Unit).md', subjectTemplateMd);
+      zip.file('Templates/Lesson Template (Unit).md', lessonTemplateMd);
+      zip.file('Templates/Project Template.md', projectTemplateMd);
+      zip.file('Templates/Hobby Template.md', hobbyTemplateMd);
+      zip.file('Templates/Daily Note Template.md', dailyNoteTemplateMd);
       zip.file('INSTALL.md', installGuide);
 
       const blob = await zip.generateAsync({ type: 'blob' });
@@ -129,7 +169,20 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
   };
 
   const handleDownloadSingle = async (
-    filename: 'manifest.json' | 'main.js' | 'styles.css' | 'Home.md' | 'data.json',
+    filename:
+      | 'manifest.json'
+      | 'main.js'
+      | 'styles.css'
+      | 'Home.md'
+      | 'Tasks.md'
+      | 'Hobby.md'
+      | 'Budget.md'
+      | 'Subject Template (Unit).md'
+      | 'Lesson Template (Unit).md'
+      | 'Project Template.md'
+      | 'Hobby Template.md'
+      | 'Daily Note Template.md'
+      | 'data.json',
   ) => {
     setErrorMessage(null);
     try {
@@ -181,8 +234,8 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
                   Export for Obsidian
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Packages manifest.json, main.js, styles.css, data.json, and Home.md for{' '}
-                  <code>.obsidian/plugins/hub/</code>
+                  Packages manifest.json, main.js, styles.css, data.json, Home.md, and Subject
+                  Template (Unit).md for <code>.obsidian/plugins/hub/</code>
                 </p>
               </div>
               <button
@@ -232,6 +285,28 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
                 <input
                   value={taskFolders}
                   onChange={(e) => setTaskFolders(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border-2 border-line bg-surface-card px-3 text-sm font-medium text-foreground focus:border-outline focus:outline-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-semibold text-foreground">
+                  Project folders (type: project)
+                </span>
+                <input
+                  value={projectFolders}
+                  onChange={(e) => setProjectFolders(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border-2 border-line bg-surface-card px-3 text-sm font-medium text-foreground focus:border-outline focus:outline-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-semibold text-foreground">
+                  Hobby folders (type: hobby)
+                </span>
+                <input
+                  value={hobbyFolders}
+                  onChange={(e) => setHobbyFolders(e.target.value)}
                   className="mt-1 h-10 w-full rounded-xl border-2 border-line bg-surface-card px-3 text-sm font-medium text-foreground focus:border-outline focus:outline-none"
                 />
               </label>
@@ -308,7 +383,21 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
               </span>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {(
-                  ['manifest.json', 'main.js', 'styles.css', 'data.json', 'Home.md'] as const
+                  [
+                    'manifest.json',
+                    'main.js',
+                    'styles.css',
+                    'data.json',
+                    'Home.md',
+                    'Tasks.md',
+                    'Hobby.md',
+                    'Budget.md',
+                    'Subject Template (Unit).md',
+                    'Lesson Template (Unit).md',
+                    'Project Template.md',
+                    'Hobby Template.md',
+                    'Daily Note Template.md',
+                  ] as const
                 ).map((file) => (
                   <button
                     key={file}
@@ -347,7 +436,9 @@ export const ObsidianExportSheet: React.FC<ObsidianExportSheetProps> = ({
               </li>
               <li>
                 <strong className="text-foreground">3. Open:</strong> Tap the gamepad ribbon icon or
-                drop <code>```hub</code> inside <code>Home.md</code>.
+                drop <code>```hub</code> inside <code>Home.md</code>. Daily notes with{' '}
+                <code>cssclasses: [daily]</code> render automatically with no codeblock or vault
+                script—remember to disable the old standalone <code>daily-ui</code> plugin.
               </li>
             </ol>
           </motion.div>

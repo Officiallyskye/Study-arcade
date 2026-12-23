@@ -1,17 +1,46 @@
 import { App, TFile } from 'obsidian';
 import {
+  ArcadeProject,
   ArcadeState,
-  ConfidenceLevel,
   DeckHue,
-  DeckIconName,
   LessonNote,
   SubjectDeck,
+  TaskPriority,
   VaultTask,
   addDaysISO,
   getWeekRail,
   iso,
 } from '@/src/lib/arcade';
+import { normalizeExamPlans, normalizeLessonStatus, parseDualConfidence } from '@/src/lib/subject-note';
+import {
+  extractInlineProject,
+  normalizeProjectStatus,
+  normalizeTaskPriority,
+} from '@/src/lib/tasks-hub';
+import {
+  HOBBY_CATEGORY_MAP,
+  HobbyEntry,
+  HobbyMovieKind,
+  HobbyMusicFormat,
+  normalizeHobbyCategory,
+  normalizeHobbyRating,
+  normalizeHobbyStatus,
+} from '@/src/lib/hobby-hub';
+import {
+  BudgetEntry,
+  BudgetHubNoteSettings,
+  DEFAULT_BUDGET_HUB_SETTINGS,
+  computeWalletBreakdown,
+  normalizeBudgetHubSettings,
+  parseBudgetLine,
+} from '@/src/lib/budget-hub';
+import {
+  DEFAULT_DAILY_CHECKIN,
+  DailyContextData,
+  DailyNoteItem,
+} from '@/src/lib/daily-note';
 import { VaultHealthReport } from '@/src/lib/vault-bridge';
+import { loadVaultIconResolver } from './iconize';
 import { HubPluginSettings } from './types';
 
 export interface IndexedVaultResult {
@@ -21,50 +50,7 @@ export interface IndexedVaultResult {
   lessonPathMap: Map<string, string>;
 }
 
-const VALID_DECK_ICONS: DeckIconName[] = [
-  'stethoscope',
-  'flask-conical',
-  'box',
-  'brain',
-  'atom',
-  'dna',
-  'calculator',
-  'heart-pulse',
-  'microscope',
-  'book-open',
-];
-
 const HUE_CYCLE: DeckHue[] = ['teal', 'green', 'terra', 'violet'];
-
-function normalizeIconSlug(raw: unknown): DeckIconName | null {
-  if (typeof raw !== 'string' || !raw.trim()) return null;
-  let cleaned = raw.trim().toLowerCase();
-
-  // Strip provider prefixes from Notebook Navigator / Iconize (e.g., "LiStethoscope", "ph-brain")
-  if (/^[a-z]{2}[A-Z]/.test(raw.trim())) {
-    cleaned = raw
-      .trim()
-      .slice(2)
-      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-      .toLowerCase();
-  }
-  cleaned = cleaned.replace(/^(li|lucide|ph|bi|fas|mi|si|ra)[-_]/, '');
-
-  if (VALID_DECK_ICONS.includes(cleaned as DeckIconName)) {
-    return cleaned as DeckIconName;
-  }
-  if (cleaned.includes('flask') || cleaned.includes('chem')) return 'flask-conical';
-  if (cleaned.includes('brain') || cleaned.includes('psy')) return 'brain';
-  if (cleaned.includes('dna') || cleaned.includes('gene')) return 'dna';
-  if (cleaned.includes('heart') || cleaned.includes('pulse')) return 'heart-pulse';
-  if (cleaned.includes('calc') || cleaned.includes('math')) return 'calculator';
-  if (cleaned.includes('scope') || cleaned.includes('lab')) return 'microscope';
-  if (cleaned.includes('atom') || cleaned.includes('phys')) return 'atom';
-  if (cleaned.includes('book') || cleaned.includes('read')) return 'book-open';
-  if (cleaned.includes('steth') || cleaned.includes('nurs')) return 'stethoscope';
-  if (cleaned.includes('box') || cleaned.includes('cube')) return 'box';
-  return null;
-}
 
 function mapHue(raw: unknown, index: number): DeckHue {
   if (typeof raw === 'string') {
@@ -106,38 +92,66 @@ function parseTaskLine(
   filePath: string,
   lineNumber: number,
   decks: SubjectDeck[],
+  defaultProject?: { name: string; subjectId?: string },
 ): { task: VaultTask; mapped: boolean } | null {
-  const match = rawLine.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.+)$/);
+  const match = rawLine.match(/^\s*[-*+]\s+\[([ xX\/\-])\]\s+(.+)$/);
   if (!match) return null;
 
-  const done = match[1].toLowerCase() === 'x';
+  const marker = match[1].toLowerCase();
+  const done = marker === 'x';
+  const inProgress = marker === '/';
   let body = match[2];
 
   const dueMatch = body.match(/📅\s*(\d{4}-\d{2}-\d{2})/);
-  const schedMatch = body.match(/⏳\s*(\d{4}-\d{2}-\d{2})/);
-  const doneMatch = body.match(/✅\s*(\d{4}-\d{2}-\d{2})/);
-  const tagMatches = body.match(/#[A-Za-z0-9_/-]+/g) ?? [];
+  const schedMatch = body.match(/[⏳🛫]\s*(\d{4}-\d{2}-\d{2})/);
+  const createdMatch = body.match(/➕\s*(\d{4}-\d{2}-\d{2})/);
+  const timeMatch = body.match(/⏰\s*([0-9:AaPpMm\-\s]+?)(?=\s+[➕📅⏳🛫✅⏫🔼🔽#[\(]|$)/);
+  const doneEmojiMatch = body.match(/✅\s*(\d{4}-\d{2}-\d{2})/);
+  const doneInlineMatch = body.match(/\[\s*completion\s*::\s*(\d{4}-\d{2}-\d{2})\s*\]/i);
+  const prioInlineMatch = body.match(/\[\s*priority\s*::\s*([^\]]+)\]/i);
+  let priority: TaskPriority | undefined = prioInlineMatch
+    ? normalizeTaskPriority(prioInlineMatch[1])
+    : undefined;
+  if (!priority) {
+    if (body.includes('⏫')) priority = 'high';
+    else if (body.includes('🔼')) priority = 'medium';
+    else if (body.includes('🔽')) priority = 'low';
+  }
 
-  body = body
-    .replace(/[📅⏳➕✅🛫🔁⏫🔼🔽]\s*\d{4}-\d{2}-\d{2}/g, '')
+  const tagMatches = body.match(/#[A-Za-z0-9_/-]+/g) ?? [];
+  const { project: inlineProject, strippedLine } = extractInlineProject(body);
+
+  body = strippedLine
+    .replace(/\[\s*completion\s*::\s*[^\]]+\]/gi, '')
+    .replace(/\[\s*priority\s*::\s*[^\]]+\]/gi, '')
+    .replace(/⏰\s*[0-9:AaPpMm\-\s]+(?=\s|$)/g, '')
+    .replace(/[📅⏳➕✅🛫🔁]\s*\d{4}-\d{2}-\d{2}/g, '')
+    .replace(/[⏫🔼🔽]/g, '')
     .replace(/#[A-Za-z0-9_/-]+/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
+  if (!body) return null;
+
   const normalizedTags = tagMatches.map((t) => t.toLowerCase());
-  const matchedDeck = decks.find((d) =>
-    normalizedTags.includes(`#${d.taskTag.toLowerCase()}`),
-  );
+  const matchedDeck =
+    decks.find((d) => normalizedTags.includes(`#${d.taskTag.toLowerCase()}`)) ??
+    (defaultProject?.subjectId ? decks.find((d) => d.id === defaultProject.subjectId) : undefined);
 
   return {
     task: {
       id: `${filePath}::${lineNumber}`,
-      title: body || 'Untitled task',
+      title: body,
       due: dueMatch?.[1],
       scheduled: schedMatch?.[1],
+      time: timeMatch?.[1]?.trim() || undefined,
+      createdDate: createdMatch?.[1],
+      priority,
       done,
-      doneDate: doneMatch?.[1],
+      inProgress: inProgress || undefined,
+      doneDate: doneEmojiMatch?.[1] ?? doneInlineMatch?.[1],
       subjectId: matchedDeck?.id,
+      project: inlineProject ?? defaultProject?.name,
       tags: normalizedTags,
       path: filePath,
       line: lineNumber,
@@ -146,15 +160,31 @@ function parseTaskLine(
   };
 }
 
-async function readPluginJson(app: App, relPath: string): Promise<Record<string, unknown> | null> {
-  try {
-    const exists = await app.vault.adapter.exists(relPath);
-    if (!exists) return null;
-    const raw = await app.vault.adapter.read(relPath);
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return null;
+function extractProjectOverview(content: string): string | undefined {
+  const withoutFm = content.replace(/^---[\s\S]*?---\s*/, '');
+  const lines = withoutFm.split(/\r?\n/);
+  const picked: string[] = [];
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (!t) {
+      if (picked.length > 0) break;
+      continue;
+    }
+    if (
+      t.startsWith('#') ||
+      t.startsWith('```') ||
+      t.startsWith('- [') ||
+      t.startsWith('* [') ||
+      t.startsWith('---')
+    ) {
+      if (picked.length > 0) break;
+      continue;
+    }
+    picked.push(t);
+    if (picked.join(' ').length >= 160) break;
   }
+  const summary = picked.join(' ').trim();
+  return summary ? summary.slice(0, 180) : undefined;
 }
 
 export async function indexVault(
@@ -176,22 +206,16 @@ export async function indexVault(
   const dataviewPlugin = pluginsRegistry?.['dataview'] as
     | { api?: { pages?: (query?: string) => { values?: unknown[] } } }
     | undefined;
-  const hasNotebookNavigator = Boolean(pluginsRegistry?.['notebook-navigator']);
-  const hasIconize = Boolean(pluginsRegistry?.['obsidian-icon-folder']);
 
-  const nnData = settings.readNotebookNavigatorIcons
-    ? await readPluginJson(app, `${app.vault.configDir}/plugins/notebook-navigator/data.json`)
-    : null;
-  const iconizeData = settings.readIconizeIcons
-    ? await readPluginJson(app, `${app.vault.configDir}/plugins/obsidian-icon-folder/data.json`)
-    : null;
-
-  const nnFileIcons = (nnData?.fileIcons as Record<string, string> | undefined) ?? {};
-  const nnFolderIcons = (nnData?.folderIcons as Record<string, string> | undefined) ?? {};
+  const iconResolver = await loadVaultIconResolver(app, {
+    readIconize: settings.readIconizeIcons,
+    readNotebookNavigator: settings.readNotebookNavigatorIcons,
+  });
 
   const files = app.vault.getMarkdownFiles();
   const decks: SubjectDeck[] = [];
   const lessons: LessonNote[] = [];
+  const projects: ArcadeProject[] = [];
   const editedDates = new Set<string>();
 
   for (const file of files) {
@@ -208,15 +232,11 @@ export async function indexVault(
         missingProperties.push(`${file.basename}: missing task_tag`);
       }
 
-      const folderPath = file.parent?.path ?? '';
-      const rawIcon =
-        fm.icon ??
-        nnFileIcons[file.path] ??
-        nnFolderIcons[folderPath] ??
-        iconizeData?.[file.path] ??
-        iconizeData?.[folderPath];
-
-      const icon = normalizeIconSlug(rawIcon) ?? 'book-open';
+      const resolvedIcon = iconResolver.resolveForPath(file.path, {
+        frontmatterIcon: fm.icon,
+        allowParentFolderFallback: true,
+        fallback: 'book-open',
+      });
 
       decks.push({
         id,
@@ -224,7 +244,25 @@ export async function indexVault(
         title: String(fm.course_title ?? file.basename),
         taskTag,
         hue: mapHue(fm.color, decks.length),
-        icon,
+        color: fm.color ? String(fm.color).trim() : undefined,
+        year: fm.year !== null && fm.year !== undefined && fm.year !== '' ? fm.year : undefined,
+        semester:
+          fm.semester !== null && fm.semester !== undefined && fm.semester !== ''
+            ? fm.semester
+            : undefined,
+        units: fm.units !== null && fm.units !== undefined && fm.units !== '' ? fm.units : undefined,
+        instructor: fm.instructor ? String(fm.instructor).trim() : undefined,
+        room: fm.room ? String(fm.room).trim() : undefined,
+        term: fm.term ? String(fm.term).trim().toLowerCase() : undefined,
+        lessonFolder: fm.lesson_folder ? String(fm.lesson_folder).trim() : undefined,
+        showScores: fm.show_scores === false ? false : true,
+        anki: fm.anki === false ? false : true,
+        term1: fm.term_1 !== null && fm.term_1 !== undefined && fm.term_1 !== '' ? String(fm.term_1) : undefined,
+        term2: fm.term_2 !== null && fm.term_2 !== undefined && fm.term_2 !== '' ? String(fm.term_2) : undefined,
+        gbaShell: fm.gba_shell ? String(fm.gba_shell).trim() : undefined,
+        examPlans: fm.exam_plans ? normalizeExamPlans(fm.exam_plans) : undefined,
+        icon: resolvedIcon.value,
+        iconColor: resolvedIcon.color,
         notePath: file.path,
       });
     }
@@ -248,28 +286,78 @@ export async function indexVault(
     const mtimeISO = iso(new Date(file.stat.mtime));
     editedDates.add(mtimeISO);
 
-    const statusRaw = String(fm.status ?? 'ongoing').toLowerCase();
-    const status = statusRaw === 'done' || statusRaw === 'completed' ? 'done' : 'ongoing';
-    const confRaw = String(fm.confidence ?? '').toLowerCase();
-    const confidence: ConfidenceLevel | undefined =
-      confRaw === 'shaky' || confRaw === 'okay' || confRaw === 'solid'
-        ? confRaw
-        : undefined;
+    const status = normalizeLessonStatus(fm.status);
+    const { level: confidence, format: confidenceFormat } = parseDualConfidence(fm.confidence);
 
     const lessonId = file.path;
     lessonPathMap.set(lessonId, file.path);
+
+    const resolvedLessonIcon = iconResolver.resolveForPath(file.path, {
+      frontmatterIcon: fm.icon,
+      allowParentFolderFallback: false,
+      fallback: '',
+    });
 
     lessons.push({
       id: lessonId,
       subjectId: matchedDeck.id,
       unit: Number(fm.unit ?? 1) || 1,
+      subUnit: fm.sub_unit != null ? String(fm.sub_unit) : undefined,
+      year:
+        fm.year !== null && fm.year !== undefined && fm.year !== ''
+          ? fm.year
+          : matchedDeck.year,
+      semester:
+        fm.semester !== null && fm.semester !== undefined && fm.semester !== ''
+          ? fm.semester
+          : matchedDeck.semester,
+      term: fm.term ? String(fm.term).trim().toLowerCase() : matchedDeck.term,
       topic: String(fm.topic ?? file.basename),
       status,
+      icon: resolvedLessonIcon.source !== 'fallback' ? resolvedLessonIcon.value : undefined,
+      iconColor: resolvedLessonIcon.color,
       quizDate: normalizeDate(fm.quiz),
       confidence,
+      confidenceFormat,
+      createdISO: new Date(file.stat.ctime).toISOString(),
       lastEditedISO: new Date(file.stat.mtime).toISOString(),
       notePath: file.path,
     });
+  }
+
+  const projectByPath = new Map<string, ArcadeProject>();
+  for (const file of files) {
+    const cache = app.metadataCache.getFileCache(file);
+    const fm = cache?.frontmatter;
+    if (!fm || fm.type !== 'project') continue;
+    const courseKey = String(fm.course_number ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const matchedDeck = decks.find((d) => d.id === courseKey);
+    const categoryRaw = fm.category ? String(fm.category).trim() : matchedDeck?.code;
+    let overview: string | undefined = fm.overview ? String(fm.overview).trim() : undefined;
+    if (!overview) {
+      try {
+        const rawText = await app.vault.cachedRead(file);
+        overview = extractProjectOverview(rawText);
+      } catch {
+        // Ignore preview read errors
+      }
+    }
+    const proj: ArcadeProject = {
+      id: file.path,
+      name: String(fm.title ?? file.basename).trim() || file.basename,
+      path: file.path,
+      subjectId: matchedDeck?.id,
+      category: categoryRaw || undefined,
+      status: normalizeProjectStatus(fm.status),
+      start: normalizeDate(fm.start),
+      due: normalizeDate(fm.due),
+      priority: normalizeTaskPriority(fm.priority),
+      related: normalizeStringList(fm.related),
+      overview,
+      updatedISO: new Date(file.stat.mtime).toISOString(),
+    };
+    projects.push(proj);
+    projectByPath.set(file.path, proj);
   }
 
   const tasks: VaultTask[] = [];
@@ -277,7 +365,8 @@ export async function indexVault(
   let unmappedTaskCount = 0;
 
   for (const file of files) {
-    if (!inFolders(file.path, settings.taskFolders)) continue;
+    const matchedProj = projectByPath.get(file.path);
+    if (!matchedProj && !inFolders(file.path, settings.taskFolders)) continue;
     const cache = app.metadataCache.getFileCache(file);
     const listItems = cache?.listItems;
     if (!listItems || !listItems.some((li) => li.task !== undefined)) continue;
@@ -291,7 +380,13 @@ export async function indexVault(
         const rawLine = lines[lineIdx];
         if (!rawLine) continue;
 
-        const parsed = parseTaskLine(rawLine, file.path, lineIdx, decks);
+        const parsed = parseTaskLine(
+          rawLine,
+          file.path,
+          lineIdx,
+          decks,
+          matchedProj ? { name: matchedProj.name, subjectId: matchedProj.subjectId } : undefined,
+        );
         if (!parsed) continue;
 
         const key = `${file.path}::${lineIdx}`;
@@ -359,25 +454,37 @@ export async function indexVault(
   const weekSet = new Set(weekRail.map((d) => d.iso));
   const weekDaysActive = Array.from(editedDates).filter((d) => weekSet.has(d));
 
-  // Determine newest edited note (D12)
+  // Determine latest created lesson note (fallback to study folders, then vault notes)
   const homeClean = settings.homeNotePath.trim().replace(/^\/+/, '');
   const sortedVaultNotes = [...files]
     .filter((f) => f.path !== homeClean)
-    .sort((a, b) => b.stat.mtime - a.stat.mtime);
-
-  const newestStudyFile =
-    sortedVaultNotes.find(
-      (f) =>
-        inFolders(f.path, settings.lessonFolders) ||
-        inFolders(f.path, settings.subjectFolders),
-    ) ?? sortedVaultNotes[0];
+    .sort((a, b) => b.stat.ctime - a.stat.ctime);
 
   const newestLesson = [...lessons].sort((a, b) =>
-    b.lastEditedISO.localeCompare(a.lastEditedISO),
+    (b.createdISO ?? b.lastEditedISO).localeCompare(a.createdISO ?? a.lastEditedISO),
   )[0];
 
+  const newestStudyFile =
+    sortedVaultNotes.find((f) => inFolders(f.path, settings.lessonFolders)) ??
+    sortedVaultNotes.find((f) => inFolders(f.path, settings.subjectFolders)) ??
+    sortedVaultNotes[0];
+
   let continueLesson: ArcadeState['lesson'];
-  if (newestStudyFile) {
+  if (newestLesson) {
+    const matchedDeck = decks.find((d) => d.id === newestLesson.subjectId);
+    const deckLessons = lessons.filter((l) => l.subjectId === newestLesson.subjectId);
+    const doneLessons = deckLessons.filter((l) => l.status === 'done').length;
+    continueLesson = {
+      subjectId: newestLesson.subjectId,
+      subjectCode: matchedDeck?.code,
+      title: newestLesson.topic,
+      notePath: newestLesson.notePath,
+      createdISO: newestLesson.createdISO ?? newestLesson.lastEditedISO,
+      lastEditedISO: newestLesson.lastEditedISO,
+      step: deckLessons.length > 0 ? doneLessons : settings.continueStep,
+      total: deckLessons.length > 0 ? deckLessons.length : settings.continueTotal,
+    };
+  } else if (newestStudyFile) {
     const cache = app.metadataCache.getFileCache(newestStudyFile);
     const fm = cache?.frontmatter;
     const matchedLesson = lessons.find((l) => l.notePath === newestStudyFile.path);
@@ -400,20 +507,8 @@ export async function indexVault(
       subjectCode: matchedDeck?.code,
       title: String(fm?.topic ?? fm?.course_title ?? newestStudyFile.basename),
       notePath: newestStudyFile.path,
+      createdISO: new Date(newestStudyFile.stat.ctime).toISOString(),
       lastEditedISO: new Date(newestStudyFile.stat.mtime).toISOString(),
-      step: deckLessons.length > 0 ? doneLessons : settings.continueStep,
-      total: deckLessons.length > 0 ? deckLessons.length : settings.continueTotal,
-    };
-  } else if (newestLesson) {
-    const matchedDeck = decks.find((d) => d.id === newestLesson.subjectId);
-    const deckLessons = lessons.filter((l) => l.subjectId === newestLesson.subjectId);
-    const doneLessons = deckLessons.filter((l) => l.status === 'done').length;
-    continueLesson = {
-      subjectId: newestLesson.subjectId,
-      subjectCode: matchedDeck?.code,
-      title: newestLesson.topic,
-      notePath: newestLesson.notePath,
-      lastEditedISO: newestLesson.lastEditedISO,
       step: deckLessons.length > 0 ? doneLessons : settings.continueStep,
       total: deckLessons.length > 0 ? deckLessons.length : settings.continueTotal,
     };
@@ -428,6 +523,32 @@ export async function indexVault(
     };
   }
 
+  // Resolve Iconize icons for bottom dock navigation targets
+  const dockIcons: Record<string, string> = {};
+  if (settings.dockLinks) {
+    for (const [appId, rawTarget] of Object.entries(settings.dockLinks)) {
+      if (!rawTarget || typeof rawTarget !== 'string') continue;
+      const cleanTarget = rawTarget.trim().replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
+      if (!cleanTarget) continue;
+      const dest =
+        app.metadataCache.getFirstLinkpathDest(cleanTarget, settings.homeNotePath || '') ??
+        app.vault.getAbstractFileByPath(cleanTarget);
+      const targetPath = dest?.path ?? cleanTarget;
+      const isFolder = dest ? !(dest instanceof TFile) : !targetPath.endsWith('.md');
+      const fmIcon =
+        dest instanceof TFile ? app.metadataCache.getFileCache(dest)?.frontmatter?.icon : undefined;
+      const resolved = iconResolver.resolveForPath(targetPath, {
+        frontmatterIcon: fmIcon,
+        isFolder,
+        allowParentFolderFallback: false,
+        fallback: '',
+      });
+      if (resolved.source !== 'fallback' && resolved.value) {
+        dockIcons[appId] = resolved.value;
+      }
+    }
+  }
+
   const durationMs = Math.max(1, Math.round(performance.now() - start));
 
   return {
@@ -436,7 +557,14 @@ export async function indexVault(
         player: settings.player || '01',
         haptics: settings.haptics,
         theme: settings.theme ?? 'auto',
+        animationMode: settings.animationMode ?? 'full',
+        fontMode: settings.fontMode ?? 'arcade',
+        outlineMode: settings.outlineMode ?? 'full',
+        subjectPageMargin: settings.subjectPageMargin ?? 'balanced',
+        syncDeckColors: settings.syncDeckColors ?? true,
+        showDock: settings.showDock ?? true,
         heroConfig: settings.heroConfig,
+        hubPeriodFilter: settings.hubPeriodFilter,
       },
       streak,
       weekDaysActive,
@@ -444,7 +572,9 @@ export async function indexVault(
       decks,
       lessons,
       tasks,
+      projects,
       lesson: continueLesson,
+      dockIcons: Object.keys(dockIcons).length > 0 ? dockIcons : undefined,
     },
     health: {
       mode: 'obsidian',
@@ -458,11 +588,488 @@ export async function indexVault(
       integrations: {
         tasksPlugin: hasTasksPlugin,
         dataviewPlugin: Boolean(dataviewPlugin?.api),
-        notebookNavigator: hasNotebookNavigator || Boolean(nnData),
-        iconize: hasIconize || Boolean(iconizeData),
+        notebookNavigator: iconResolver.hasNotebookNavigator,
+        iconize: iconResolver.hasIconize,
       },
     },
     taskLineMap,
     lessonPathMap,
   };
 }
+
+function resolveHobbyCover(app: App, rawCover: unknown, sourcePath: string): {
+  cover?: string;
+  coverUrl?: string;
+} {
+  if (typeof rawCover !== 'string' || !rawCover.trim()) return {};
+  const trimmed = rawCover.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return { cover: trimmed, coverUrl: trimmed };
+  }
+  const linkMatch = trimmed.match(/\[\[([^\]|]+)/);
+  const linkTarget = (linkMatch ? linkMatch[1] : trimmed).trim();
+  const dest = app.metadataCache.getFirstLinkpathDest(linkTarget, sourcePath);
+  if (dest instanceof TFile) {
+    return { cover: trimmed, coverUrl: app.vault.getResourcePath(dest) };
+  }
+  return { cover: trimmed };
+}
+
+function parseOptionalNum(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function normalizeStringList(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((v) => String(v).trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+export async function indexHobbyEntries(
+  app: App,
+  settings: HubPluginSettings,
+): Promise<HobbyEntry[]> {
+  const iconResolver = await loadVaultIconResolver(app, {
+    readIconize: settings.readIconizeIcons,
+    readNotebookNavigator: settings.readNotebookNavigatorIcons,
+  });
+
+  const hobbyFolders =
+    Array.isArray(settings.hobbyFolders) && settings.hobbyFolders.length > 0
+      ? settings.hobbyFolders
+      : ['03 - Hobby'];
+
+  const files = app.vault.getMarkdownFiles();
+  const entries: HobbyEntry[] = [];
+
+  for (const file of files) {
+    const cache = app.metadataCache.getFileCache(file);
+    const fm = cache?.frontmatter;
+    if (!fm) continue;
+
+    const rawType = String(fm.type ?? '').trim().toLowerCase();
+    const inHobbyDir = inFolders(file.path, hobbyFolders);
+    if (rawType === 'hobby-hub') continue;
+
+    const isLegacyCategoryType = ['game', 'games', 'movie', 'movies', 'book', 'books', 'manga', 'music'].includes(rawType);
+    if (rawType !== 'hobby' && !(inHobbyDir && (isLegacyCategoryType || fm.category !== undefined))) {
+      continue;
+    }
+
+    const category = normalizeHobbyCategory(fm.category ?? (isLegacyCategoryType ? rawType : 'other'));
+    const catMeta = HOBBY_CATEGORY_MAP[category];
+    const status = normalizeHobbyStatus(fm.status);
+    const rating = normalizeHobbyRating(fm.rating);
+
+    const { cover, coverUrl } = resolveHobbyCover(app, fm.cover ?? fm.image, file.path);
+    const resolvedIcon = iconResolver.resolveForPath(file.path, {
+      frontmatterIcon: fm.icon,
+      allowParentFolderFallback: false,
+      fallback: '',
+    });
+
+    const mediaKindRaw = String(fm.media_kind ?? fm.mediaKind ?? (fm.season !== undefined || fm.episode !== undefined || fm.total_episodes !== undefined ? 'series' : 'movie')).trim().toLowerCase();
+    const mediaKind: HobbyMovieKind = mediaKindRaw === 'series' || mediaKindRaw === 'tv' || mediaKindRaw === 'show' ? 'series' : 'movie';
+
+    const musicFormatRaw = String(fm.music_format ?? fm.format ?? 'album').trim().toLowerCase();
+    const musicFormat: HobbyMusicFormat =
+      musicFormatRaw === 'track' || musicFormatRaw === 'playlist' ? musicFormatRaw : 'album';
+
+    const progressCurrent =
+      category === 'games'
+        ? parseOptionalNum(fm.hours_played ?? fm.progress)
+        : category === 'movies'
+          ? parseOptionalNum(fm.episode ?? fm.progress)
+          : category === 'books'
+            ? parseOptionalNum(fm.pages_read ?? fm.progress)
+            : category === 'manga'
+              ? parseOptionalNum(fm.chapter ?? fm.progress)
+              : parseOptionalNum(fm.progress);
+
+    const progressTotal =
+      category === 'games'
+        ? parseOptionalNum(fm.total_hours ?? fm.total)
+        : category === 'movies'
+          ? parseOptionalNum(fm.total_episodes ?? fm.total)
+          : category === 'books'
+            ? parseOptionalNum(fm.total_pages ?? fm.total)
+            : category === 'manga'
+              ? parseOptionalNum(fm.total_chapters ?? fm.total)
+              : parseOptionalNum(fm.total);
+
+    const dateAdded =
+      normalizeDate(fm.date_added ?? fm.added) ?? iso(new Date(file.stat.ctime));
+    const dateStarted = normalizeDate(fm.date_started ?? fm.started);
+    const dateFinished = normalizeDate(fm.date_finished ?? fm.finished);
+
+    entries.push({
+      id: file.path,
+      notePath: file.path,
+      title: String(fm.title ?? file.basename).trim() || file.basename,
+      category,
+      status,
+      rating,
+      cover,
+      coverUrl,
+      icon: resolvedIcon.source !== 'fallback' ? resolvedIcon.value : undefined,
+      iconColor: resolvedIcon.color,
+      genres: normalizeStringList(fm.genres),
+      tags: normalizeStringList(fm.tags),
+      dateAdded,
+      dateStarted,
+      dateFinished,
+      updatedISO: new Date(file.stat.mtime).toISOString(),
+      droppedReason: fm.dropped_reason ? String(fm.dropped_reason).trim() : undefined,
+      notes: fm.notes ? String(fm.notes).trim() : undefined,
+      pinned: fm.pinned === true,
+      progressCurrent,
+      progressTotal,
+      progressUnit: fm.progress_unit ? String(fm.progress_unit).trim() : catMeta.defaultUnit,
+      platform: fm.platform ? String(fm.platform).trim() : undefined,
+      mediaKind: category === 'movies' ? mediaKind : undefined,
+      season: parseOptionalNum(fm.season),
+      runtime: fm.runtime ? String(fm.runtime).trim() : undefined,
+      releaseYear: fm.release_year ? String(fm.release_year).trim() : undefined,
+      author: fm.author ? String(fm.author).trim() : undefined,
+      volume: parseOptionalNum(fm.volume),
+      artist: fm.artist ? String(fm.artist).trim() : undefined,
+      album: fm.album ? String(fm.album).trim() : undefined,
+      musicFormat: category === 'music' ? musicFormat : undefined,
+      subCategory: fm.sub_category ? String(fm.sub_category).trim() : undefined,
+    });
+  }
+
+  return entries;
+}
+
+export interface IndexedBudgetResult {
+  entries: BudgetEntry[];
+  baseBalanceFile: TFile | null;
+  baseBalanceFm: Record<string, unknown> | null;
+}
+
+export async function indexBudgetVault(
+  app: App,
+  settings: HubPluginSettings,
+  noteSettings: BudgetHubNoteSettings,
+  todayISO: string,
+): Promise<IndexedBudgetResult> {
+  const files = app.vault.getMarkdownFiles();
+
+  // Resolve Base Balance note (explicit path first, then frontmatter starting_balance fallback)
+  let baseBalanceFile: TFile | null = null;
+  const candidatePaths = [
+    noteSettings.baseBalancePath,
+    settings.baseBalancePath,
+    '02 - Personal/Base Balance.md',
+    'Base Balance.md',
+  ]
+    .map((p) => (p || '').trim().replace(/^\/+/, ''))
+    .filter(Boolean);
+
+  for (const cand of candidatePaths) {
+    const f =
+      app.vault.getAbstractFileByPath(cand) ??
+      app.metadataCache.getFirstLinkpathDest(cand.replace(/\.md$/i, ''), '');
+    if (f instanceof TFile) {
+      baseBalanceFile = f;
+      break;
+    }
+  }
+
+  if (!baseBalanceFile) {
+    for (const f of files) {
+      const fm = app.metadataCache.getFileCache(f)?.frontmatter;
+      if (fm && fm.starting_balance !== undefined) {
+        baseBalanceFile = f;
+        break;
+      }
+    }
+  }
+
+  const baseBalanceFm = baseBalanceFile
+    ? ((app.metadataCache.getFileCache(baseBalanceFile)?.frontmatter as Record<string, unknown>) ??
+        null)
+    : null;
+
+  const startDateFromBase =
+    baseBalanceFm?.starting_date && typeof baseBalanceFm.starting_date === 'string'
+      ? baseBalanceFm.starting_date.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null
+      : noteSettings.startingDate;
+
+  const dailyFolder = (
+    noteSettings.dailyFolder ||
+    settings.dailyNotesFolder ||
+    '02 - Personal/Daily'
+  )
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+
+  const historyCutoff = addDaysISO(todayISO, -Math.max(30, noteSettings.historyDays || 120));
+  const maxSafetyCutoff = addDaysISO(todayISO, -730);
+  const cutoff =
+    startDateFromBase && startDateFromBase < historyCutoff
+      ? startDateFromBase > maxSafetyCutoff
+        ? startDateFromBase
+        : maxSafetyCutoff
+      : historyCutoff;
+
+  const entries: BudgetEntry[] = [];
+  for (const file of files) {
+    if (dailyFolder && !file.path.startsWith(`${dailyFolder}/`)) continue;
+    const dayMatch = file.basename.match(/^(\d{4}-\d{2}-\d{2})$/);
+    if (!dayMatch) continue;
+    const dayISO = dayMatch[1];
+    if (dayISO < cutoff) continue;
+
+    try {
+      const content = await app.vault.cachedRead(file);
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const parsed = parseBudgetLine(lines[i], dayISO, file.path, i);
+        if (parsed) {
+          entries.push(parsed);
+        }
+      }
+    } catch {
+      // Ignore individual note read errors
+    }
+  }
+
+  return {
+    entries,
+    baseBalanceFile,
+    baseBalanceFm,
+  };
+}
+
+export async function resolveDockIconsForSettings(
+  app: App,
+  settings: HubPluginSettings,
+): Promise<Record<string, string>> {
+  const dockIcons: Record<string, string> = {};
+  if (!settings.dockLinks) return dockIcons;
+
+  const iconResolver = await loadVaultIconResolver(app, {
+    readIconize: settings.readIconizeIcons,
+    readNotebookNavigator: settings.readNotebookNavigatorIcons,
+  });
+
+  for (const [appId, rawTarget] of Object.entries(settings.dockLinks)) {
+    if (!rawTarget || typeof rawTarget !== 'string') continue;
+    const cleanTarget = rawTarget.trim().replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
+    if (!cleanTarget) continue;
+    const dest =
+      app.metadataCache.getFirstLinkpathDest(cleanTarget, settings.homeNotePath || '') ??
+      app.vault.getAbstractFileByPath(cleanTarget);
+    const targetPath = dest?.path ?? cleanTarget;
+    const isFolder = dest ? !(dest instanceof TFile) : !targetPath.endsWith('.md');
+    const fmIcon =
+      dest instanceof TFile ? app.metadataCache.getFileCache(dest)?.frontmatter?.icon : undefined;
+    const resolved = iconResolver.resolveForPath(targetPath, {
+      frontmatterIcon: fmIcon,
+      isFolder,
+      allowParentFolderFallback: false,
+      fallback: '',
+    });
+    if (resolved.source !== 'fallback' && resolved.value) {
+      dockIcons[appId] = resolved.value;
+    }
+  }
+  return dockIcons;
+}
+
+const DAILY_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif', 'bmp']);
+
+function resolveVaultBannerUrl(
+  app: App,
+  rawImage: unknown,
+  sourcePath: string,
+): string | undefined {
+  if (typeof rawImage !== 'string') return undefined;
+  const trimmed = rawImage.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const linkMatch = trimmed.match(/\[\[([^\]|#]+)/);
+  const target = (linkMatch ? linkMatch[1] : trimmed).trim();
+  if (!target) return undefined;
+  const dest =
+    app.metadataCache.getFirstLinkpathDest(target, sourcePath) ??
+    app.vault.getAbstractFileByPath(target);
+  return dest instanceof TFile ? app.vault.getResourcePath(dest) : undefined;
+}
+
+export interface IndexedDailyResult {
+  data: DailyContextData;
+  taskLineMap: Map<string, { path: string; line: number }>;
+  budgetSettings: BudgetHubNoteSettings;
+}
+
+export async function indexDailyNoteContext(
+  app: App,
+  settings: HubPluginSettings,
+  sourcePath: string,
+  todayISO: string,
+): Promise<IndexedDailyResult> {
+  const sourceFile = app.vault.getAbstractFileByPath(sourcePath);
+  const sourceFm =
+    sourceFile instanceof TFile
+      ? (app.metadataCache.getFileCache(sourceFile)?.frontmatter as Record<string, unknown> | undefined)
+      : undefined;
+
+  const pathDateMatch = sourcePath.match(/(\d{4}-\d{2}-\d{2})\.md$/);
+  const dayISO =
+    pathDateMatch?.[1] ?? normalizeDate(sourceFm?.date) ?? todayISO;
+
+  // Resolve Budget Hub settings from configured Budget note so currency/budget/startingBalance align
+  const budgetNotePath = settings.dockLinks?.budget || '00 - Hub/Budget.md';
+  const budgetFile = app.vault.getAbstractFileByPath(budgetNotePath);
+  const budgetFm =
+    budgetFile instanceof TFile
+      ? (app.metadataCache.getFileCache(budgetFile)?.frontmatter as Record<string, unknown> | undefined)
+      : undefined;
+
+  const baseNoteSettings = normalizeBudgetHubSettings({
+    daily_folder: settings.dailyNotesFolder,
+    base_balance_note: settings.baseBalancePath,
+    ...(budgetFm ?? {}),
+  });
+
+  const [vaultResult, budgetResult] = await Promise.all([
+    indexVault(app, settings, todayISO),
+    indexBudgetVault(app, settings, baseNoteSettings, todayISO),
+  ]);
+
+  const budgetSettings = normalizeBudgetHubSettings(
+    {
+      daily_folder: settings.dailyNotesFolder,
+      base_balance_note: settings.baseBalancePath,
+      ...(budgetFm ?? {}),
+    },
+    budgetResult.baseBalanceFm,
+  );
+
+  // Extract check-in frontmatter fields & fallback inline banner
+  let rawImage = sourceFm?.image ? String(sourceFm.image).trim() : '';
+  if (!rawImage && sourceFile instanceof TFile) {
+    try {
+      const content = await app.vault.cachedRead(sourceFile);
+      const embedMatch = content.match(/!\[\[([^\]|#]+\.(?:png|jpe?g|webp|gif|svg|avif|bmp))[^\]]*\]\]/i);
+      if (embedMatch) {
+        rawImage = `[[${embedMatch[1]}]]`;
+      }
+    } catch {
+      // Ignore read error
+    }
+  }
+
+  const sleepRaw = Number(sourceFm?.sleep_hours);
+  const tracker = {
+    ...DEFAULT_DAILY_CHECKIN,
+    dayType: sourceFm?.day_type ? String(sourceFm.day_type).trim() : '',
+    mood: sourceFm?.mood ? String(sourceFm.mood).trim() : '',
+    energy: sourceFm?.energy ? String(sourceFm.energy).trim() : '',
+    weather: sourceFm?.weather ? String(sourceFm.weather).trim() : '',
+    location: sourceFm?.location ? String(sourceFm.location).trim() : '',
+    sleepHours: Number.isFinite(sleepRaw) ? sleepRaw : DEFAULT_DAILY_CHECKIN.sleepHours,
+    event: sourceFm?.event ? String(sourceFm.event).trim() : '',
+    image: rawImage || undefined,
+  };
+
+  const bannerUrl = resolveVaultBannerUrl(app, rawImage, sourcePath);
+
+  const dayEntries = budgetResult.entries.filter((e) => e.day === dayISO);
+  const dailyBudgetSpent = dayEntries
+    .filter((e) => e.kind === 'spend')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const dailyBudgetReceived = dayEntries
+    .filter((e) => e.kind === 'recv')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const walletBreakdown = computeWalletBreakdown(budgetResult.entries, budgetSettings);
+
+  const allTasks = vaultResult.state.tasks;
+  const tasksDueOrScheduledToday = allTasks.filter((t) => {
+    if (t.done) return false;
+    if (t.due === dayISO || t.scheduled === dayISO) return true;
+    if (dayISO === todayISO && t.due && t.due < dayISO) return true;
+    return false;
+  });
+  const tasksCompletedToday = allTasks.filter((t) => t.done && t.doneDate === dayISO);
+
+  // Notes created on dayISO (excluding Daily Notes, Templates, Scripts)
+  const dailyFolderClean = (budgetSettings.dailyFolder || settings.dailyNotesFolder || '02 - Personal/Daily')
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+  const notesCreatedToday: DailyNoteItem[] = [];
+  for (const file of app.vault.getMarkdownFiles()) {
+    if (file.path === sourcePath) continue;
+    if (
+      file.path.startsWith('Templates/') ||
+      file.path.startsWith('Scripts/') ||
+      (dailyFolderClean && file.path.startsWith(`${dailyFolderClean}/`))
+    ) {
+      continue;
+    }
+    const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+    const ctimeDate = iso(new Date(file.stat.ctime));
+    const fmDate = normalizeDate(fm?.date);
+    if (ctimeDate !== dayISO && fmDate !== dayISO) continue;
+
+    const previewImageUrl = resolveVaultBannerUrl(app, fm?.cover ?? fm?.image, file.path);
+    const createdDateObj = new Date(file.stat.ctime);
+    const timeLabel = createdDateObj.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+    notesCreatedToday.push({
+      path: file.path,
+      name: file.basename,
+      folder: file.parent?.path && file.parent.path !== '/' ? file.parent.path : '',
+      ctime: file.stat.ctime,
+      timeLabel,
+      previewImageUrl,
+    });
+  }
+  notesCreatedToday.sort((a, b) => b.ctime - a.ctime);
+
+  const availableBannerPaths = app.vault
+    .getFiles()
+    .filter((f) => DAILY_IMAGE_EXTS.has(f.extension.toLowerCase()))
+    .slice(0, 24)
+    .map((f) => f.path);
+
+  return {
+    data: {
+      dayISO,
+      notePath: sourcePath,
+      tracker,
+      bannerUrl,
+      availableBannerPaths,
+      budgetEntries: dayEntries,
+      walletBalance: walletBreakdown.walletBalance,
+      dailyBudgetSpent,
+      dailyBudgetReceived,
+      tasksCompletedToday,
+      tasksDueOrScheduledToday,
+      allTasksCount: allTasks.length,
+      notesCreatedToday,
+      decks: vaultResult.state.decks,
+      projects: vaultResult.state.projects,
+    },
+    taskLineMap: vaultResult.taskLineMap,
+    budgetSettings: budgetSettings ?? DEFAULT_BUDGET_HUB_SETTINGS,
+  };
+}
+
+
+

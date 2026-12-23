@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { App } from 'obsidian';
+import { MotionConfig } from 'motion/react';
 import { PocketArcadeDashboard } from '@/src/components/arcade/PocketArcadeDashboard';
 import {
   ArcadeSettings,
   ArcadeState,
   ConfidenceLevel,
   DeckIconName,
+  LessonStatus,
   completeTask,
   createInitialState,
+  getAppearanceRootClasses,
   iso,
   scheduleTask,
   setLessonConfidence,
@@ -18,6 +21,9 @@ import { HubPluginSettings } from './types';
 import {
   openDailyNoteInVault,
   openNoteInVault,
+  openOrCreateBudgetNoteInVault,
+  openOrCreateHobbyNoteInVault,
+  openOrCreateTasksNoteInVault,
   scheduleTaskInVault,
   setLessonConfidenceInVault,
   toggleLessonStatusInVault,
@@ -94,11 +100,11 @@ export const PocketArcadeHost: React.FC<PocketArcadeHostProps> = ({
         void scheduleTaskInVault(app, loc.path, loc.line, dateISO);
       }
     },
-    onToggleLesson: (lessonId: string) => {
-      setState((prev) => toggleLessonStatus(prev, lessonId, today));
+    onToggleLesson: (lessonId: string, nextStatus?: LessonStatus) => {
+      setState((prev) => toggleLessonStatus(prev, lessonId, today, nextStatus));
       const path = lessonPathMapRef.current.get(lessonId);
       if (path) {
-        void toggleLessonStatusInVault(app, path);
+        void toggleLessonStatusInVault(app, path, nextStatus);
       }
     },
     onSetLessonConfidence: (lessonId: string, confidence: ConfidenceLevel | undefined) => {
@@ -127,12 +133,14 @@ export const PocketArcadeHost: React.FC<PocketArcadeHostProps> = ({
       }
     },
     onSelectWeekDay: (dateISO: string, newLeaf?: boolean) => {
+      const curSettings = getSettings();
       void openDailyNoteInVault(
         app,
-        getSettings().dailyNotesFolder || '02 - Personal/Daily',
+        curSettings.dailyNotesFolder || '02 - Personal/Daily',
         dateISO,
         today,
         newLeaf,
+        curSettings.dailyNoteTemplate,
       ).then((created) => {
         if (created) {
           setState((prev) => ({
@@ -152,10 +160,21 @@ export const PocketArcadeHost: React.FC<PocketArcadeHostProps> = ({
     },
     onDockNavigate: (appId: string, newLeaf?: boolean) => {
       const links = getSettings().dockLinks as Record<string, string>;
-      const target = links[appId];
-      if (target) {
-        void openNoteInVault(app, target, newLeaf);
+      if (appId === 'tasks' || appId === 'projects') {
+        void openOrCreateTasksNoteInVault(app, links.tasks || '00 - Hub/Tasks.md', newLeaf);
+        return;
       }
+      if (appId === 'hobby' || appId === 'movies' || appId === 'games') {
+        void openOrCreateHobbyNoteInVault(app, links.hobby || '00 - Hub/Hobby.md', newLeaf);
+        return;
+      }
+      if (appId === 'budget') {
+        void openOrCreateBudgetNoteInVault(app, links.budget || '00 - Hub/Budget.md', newLeaf);
+        return;
+      }
+      const target = links[appId];
+      if (!target) return;
+      void openNoteInVault(app, target, newLeaf);
     },
     onUpdateSettings: (next: ArcadeSettings) => {
       setState((prev) => ({ ...prev, settings: next }));
@@ -163,7 +182,14 @@ export const PocketArcadeHost: React.FC<PocketArcadeHostProps> = ({
         player: next.player,
         haptics: next.haptics,
         theme: next.theme ?? 'auto',
+        animationMode: next.animationMode ?? 'full',
+        fontMode: next.fontMode ?? 'arcade',
+        outlineMode: next.outlineMode ?? 'full',
+        subjectPageMargin: next.subjectPageMargin ?? 'balanced',
+        syncDeckColors: next.syncDeckColors ?? true,
+        showDock: next.showDock ?? true,
         heroConfig: next.heroConfig,
+        hubPeriodFilter: next.hubPeriodFilter,
       });
     },
     onResetOrReindex: () => {
@@ -171,14 +197,27 @@ export const PocketArcadeHost: React.FC<PocketArcadeHostProps> = ({
     },
   };
 
+  const curSettings = getSettings();
+  const animationMode = state.settings.animationMode ?? curSettings.animationMode ?? 'full';
+  const fontMode = state.settings.fontMode ?? curSettings.fontMode ?? 'arcade';
+  const outlineMode = state.settings.outlineMode ?? curSettings.outlineMode ?? 'full';
+  const rootClasses = getAppearanceRootClasses({
+    isDark,
+    animationMode,
+    fontMode,
+    outlineMode,
+  });
+
   return (
-    <div className={`pa-root ${isDark ? 'dark' : ''}`}>
-      <PocketArcadeDashboard
-        state={state}
-        today={today}
-        actions={actions}
-        health={health}
-      />
-    </div>
+    <MotionConfig reducedMotion={animationMode === 'none' ? 'always' : 'user'}>
+      <div className={`pa-root ${rootClasses}`}>
+        <PocketArcadeDashboard
+          state={state}
+          today={today}
+          actions={actions}
+          health={health}
+        />
+      </div>
+    </MotionConfig>
   );
 };

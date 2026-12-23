@@ -1,0 +1,142 @@
+/* Daily Note UI: styles owned by the plugin.
+   The main look of the daily note stays in .obsidian/snippets/daily-note.css (unchanged).
+   Everything here is scoped to .daily so it can't leak into other notes. */
+
+/* ══ BANNER CONTROLS: one frosted pill (check-in · previous · today · next) ══ */
+.daily .d-hero .d-nav {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
+  background: rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset;
+}
+.daily .d-nav-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 36px; height: 36px; padding: 0 8px; border-radius: 10px;
+  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease, transform .1s ease, opacity .15s ease;
+}
+.daily .d-nav-btn svg { width: 18px; height: 18px; stroke-width: 2.2; }
+@media (hover: hover) { .daily .d-nav-btn:hover { background: rgba(255, 255, 255, .2); } }
+.daily .d-nav-btn:active { transform: scale(.92); }
+.daily .d-nav-btn.off { opacity: .35; pointer-events: none; }
+.daily .d-nav-sep { width: 1px; height: 20px; margin: 0 4px; background: rgba(255, 255, 255, .35); }
+
+/* the check-in button stands out: white with an orange icon, and a teal dot until you've checked in */
+.daily .d-nav-main { background: #fff; color: #C24E22; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.daily .d-nav-main:hover { background: #fff; }
+.daily .d-nav-main.todo::after {
+  content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px;
+  border-radius: 50%; background: var(--d-teal); border: 2px solid #fff;
+}
+
+/* banner chips open the check-in popup */
+.daily .d-chips { cursor: pointer; }
+.daily .d-chip { transition: background .15s ease; }
+@media (hover: hover) { .daily .d-chips:hover .d-chip { background: rgba(255, 255, 255, .27); } }
+
+/* optional tracker card on the page */
+.daily .d-sum { cursor: pointer; }
+.daily .d-sumrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.daily .d-sumrow .d-opt { cursor: inherit; }
+.daily .d-sum .d-go { margin-top: 12px; }
+
+/* a quiet placeholder while a widget waits to scroll into view */
+.daily .d-lazy { border-radius: 10px; background: var(--background-secondary); opacity: .55; animation: d-pulse 1.4s ease-in-out infinite; }
+@keyframes d-pulse { 50% { opacity: .3; } }
+
+/* ══ FOLDABLE SECTIONS: tap a heading to open or close its widget ══ */
+.daily .d-wh.d-hidden { display: none; }
+.daily .d-fold { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.daily .d-fold .heading-collapse-indicator { display: none; }   /* the whole heading is the button; this keeps one arrow, on the right */
+.daily .d-fold::after {
+  content: ""; flex: none; margin: 0 4px 3px auto; width: 7px; height: 7px;
+  border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg); opacity: .6; transition: transform .2s ease, opacity .15s ease;
+}
+@media (hover: hover) { .daily .d-fold:hover::after { opacity: 1; } }
+.daily .d-fold.d-closed::after { transform: rotate(-45deg); margin-bottom: 0; }
+
+/* ══ RECEIPT ROWS: tap to edit ══ */
+.daily li.d-rcpt { cursor: pointer; border-radius: 8px; transition: background .15s ease; -webkit-tap-highlight-color: transparent; }
+.daily li.d-rcpt:active { background: color-mix(in srgb, var(--row-c) 9%, transparent); }
+.daily li .d-edit { display: inline-flex; margin-left: 2px; color: var(--text-muted); opacity: .45; }
+@media (hover: hover) { .daily li.d-rcpt:hover .d-edit { opacity: .9; } }
+.daily li .d-edit svg { width: 14px; height: 14px; }
+
+/* ══ POPUPS (check-in, edit entry) ══ */
+.modal.d-modal {
+  width: min(680px, 94vw); padding: 0; overflow: hidden; border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+}
+.modal.d-entry-modal { width: min(440px, 94vw); }
+.modal.d-modal .modal-close-button { top: 16px; right: 16px; }
+.modal.d-modal .modal-header { margin: 0; padding: 22px 56px 10px 24px; }
+.modal.d-modal .modal-title { margin: 0; text-align: left; font-size: inherit; }
+.modal.d-modal .d-kicker { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--d-orange-t); opacity: 1; }
+.modal.d-modal .d-modal-title { margin-top: 3px; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.modal.d-modal .modal-content { max-height: min(66vh, 620px); overflow-y: auto; padding: 8px 24px 0; scrollbar-width: thin; }
+
+/* inside the popup the rows sit on the popup itself, not on a second card */
+.modal.d-modal .d-card { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.modal.d-modal .d-grid { gap: 22px 32px; }
+.modal.d-modal .d-opt { transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.modal.d-modal .d-in:focus { outline: 2px solid color-mix(in srgb, var(--d-orange) 55%, transparent); outline-offset: 0; }
+
+/* Done / Save stay visible while the list scrolls */
+.modal.d-modal .d-modal-foot {
+  position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  margin: 18px -24px 0; padding: 12px 24px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--background-primary); border-top: 1px solid var(--background-modifier-border);
+}
+.modal.d-modal .d-modal-foot .d-go { min-width: 120px; margin-top: 0; }
+
+/* edit entry */
+.modal.d-entry-modal .d-entry .d-lbl { margin-top: 14px; }
+.modal.d-entry-modal .d-entry .d-lbl:first-child { margin-top: 4px; }
+.modal.d-entry-modal .d-entry .d-in { margin: 4px 0 0; }
+.modal.d-entry-modal .d-entry .d-opts { margin: 6px 0 2px; }
+.modal.d-entry-modal .d-msg { min-height: 16px; }
+.modal.d-modal .d-del {
+  display: inline-flex; align-items: center; gap: 6px; margin-right: auto; padding: 10px 16px; border-radius: 8px;
+  font-weight: 800; cursor: pointer; user-select: none; color: var(--d-orange-t);
+  border: 1px solid color-mix(in srgb, var(--d-orange) 45%, transparent);
+  transition: background .15s ease, color .15s ease, transform .1s ease;
+}
+.modal.d-modal .d-del:active { transform: scale(.96); }
+.modal.d-modal .d-del .d-ico svg { width: 16px; height: 16px; }
+.modal.d-modal .d-del.armed { background: var(--d-orange); border-color: var(--d-orange); color: #fff; }
+
+/* received entries use teal */
+.modal.d-modal.recv .d-kicker { color: var(--d-teal-t); }
+.modal.d-modal.recv .d-go { background: var(--d-teal); }
+
+@media (max-width: 520px) {
+  .modal.d-modal .modal-header { padding: 18px 52px 8px 18px; }
+  .modal.d-modal .modal-content { padding: 6px 18px 0; }
+  .modal.d-modal .d-modal-foot { margin: 16px -18px 0; padding-left: 18px; padding-right: 18px; }
+  .modal.d-modal .d-modal-foot .d-go { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily .d-fold::after { transition: none; }
+  .daily .d-lazy { animation: none; }
+  .daily .d-nav-btn, .modal.d-modal .d-opt, .modal.d-modal .d-del { transition: none; }
+}
+
+/* ══ MOBILE / TOUCH HARDENING (v0.4) ══ */
+/* no tap delay or double-tap zoom on anything you press */
+.daily .d-nav-btn, .daily .d-fold, .daily .d-sum, .daily li.d-rcpt, .daily .d-folder, .daily .d-task,
+.modal.d-modal .d-opt, .modal.d-modal .d-go, .modal.d-modal .d-del, .modal.d-modal .d-tab { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* the frosted pill blurs a large photo behind it on every frame: expensive on tablets, so phones get a plain tint */
+.is-mobile .daily .d-hero .d-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .28); }
+/* endless placeholder pulses keep the compositor busy; a still placeholder is enough */
+.is-mobile .daily .d-lazy { animation: none; }
+
+/* popup: follow the visible area when the keyboard is open, and never pass scroll to the page behind it */
+.modal.d-modal .modal-content { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@supports (height: 1dvh) { .modal.d-modal .modal-content { max-height: min(66dvh, 620px); } }
+.is-mobile .modal.d-modal { max-height: calc(100% - 24px); }
+.is-mobile .modal.d-modal .d-in { font-size: 16px; }   /* anything under 16px makes Android and iOS zoom in on focus */

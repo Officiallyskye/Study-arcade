@@ -1,3 +1,9 @@
+import {
+  SUBJECT_COLOR_PRESETS,
+  SubjectColorPreset,
+  normalizeSubjectColor,
+} from './subject-note';
+
 export type HeroSlotId = 'upperRight' | 'screenPrimary' | 'screenCompanion' | 'lowerRail';
 
 export type HeroModuleId =
@@ -18,7 +24,7 @@ export type HeroModuleId =
 export type HeroModuleSize = 'small' | 'standard' | 'wide';
 export type HeroPresetId = 'default' | 'minimal' | 'cockpit' | 'custom';
 export type HeroMargins = 'compact' | 'regular' | 'spacious';
-export type PageMarginPreset = 'wide' | 'balanced' | 'cozy' | 'focused';
+export type PageMarginPreset = 'edge' | 'wide' | 'balanced' | 'cozy' | 'focused';
 
 export type AvatarFaceId =
   | 'auto'
@@ -31,8 +37,18 @@ export type AvatarFaceId =
   | 'bot';
 
 export type AvatarTintId = 'teal' | 'mint' | 'amber' | 'berry' | 'violet' | 'slate';
-export type CrtColorId = 'green' | 'amber' | 'cyan' | 'rose';
-export type ShellAccentId = 'terra' | 'teal' | 'cobalt' | 'plum' | 'sage' | 'charcoal';
+export type CrtColorId =
+  | 'green'
+  | 'lime'
+  | 'jade'
+  | 'cyan'
+  | 'ice'
+  | 'violet'
+  | 'rose'
+  | 'peach'
+  | 'amber'
+  | 'paper';
+export type ShellAccentId = SubjectColorPreset | 'terra';
 export type StickerTagId = 'none' | 'study' | 'locked' | 'exam' | 'levelup' | 'cozy';
 
 export interface HeroSlotAssignment {
@@ -282,10 +298,18 @@ export const PAGE_MARGIN_OPTIONS: Array<{
   innerMargin: HeroMargins;
 }> = [
   {
+    id: 'edge',
+    label: 'Edge',
+    hint: 'Minimal side margins',
+    widthPct: 98,
+    containerClass: 'max-w-none px-1.5 sm:px-2.5 md:px-3 lg:px-4',
+    innerMargin: 'compact',
+  },
+  {
     id: 'wide',
     label: 'Wide',
-    hint: 'Edge-to-edge workspace',
-    widthPct: 92,
+    hint: 'Tight workspace margins',
+    widthPct: 88,
     containerClass:
       'max-w-none px-3 sm:px-5 md:max-w-[1040px] md:px-5 lg:max-w-[1480px] lg:px-7 2xl:max-w-[1620px]',
     innerMargin: 'compact',
@@ -294,7 +318,7 @@ export const PAGE_MARGIN_OPTIONS: Array<{
     id: 'balanced',
     label: 'Balanced',
     hint: 'Comfortable side space',
-    widthPct: 76,
+    widthPct: 74,
     containerClass:
       'max-w-none px-4 sm:px-7 md:max-w-[880px] md:px-9 lg:max-w-[1220px] lg:px-12 2xl:max-w-[1320px]',
     innerMargin: 'regular',
@@ -319,10 +343,26 @@ export const PAGE_MARGIN_OPTIONS: Array<{
   },
 ];
 
+export function normalizePageMargin(
+  raw: unknown,
+  fallback: PageMarginPreset = 'balanced',
+): PageMarginPreset {
+  if (
+    raw === 'edge' ||
+    raw === 'wide' ||
+    raw === 'balanced' ||
+    raw === 'cozy' ||
+    raw === 'focused'
+  ) {
+    return raw;
+  }
+  return fallback;
+}
+
 export function getPageMarginClass(preset: PageMarginPreset): string {
   return (
     PAGE_MARGIN_OPTIONS.find((opt) => opt.id === preset)?.containerClass ??
-    PAGE_MARGIN_OPTIONS[1].containerClass
+    PAGE_MARGIN_OPTIONS[2].containerClass
   );
 }
 
@@ -373,12 +413,20 @@ export const CRT_COLOR_OPTIONS: Array<{
     pillText: '#0D2117',
   },
   {
-    id: 'amber',
-    label: 'Amber',
-    glow: '#FBC052',
-    dim: 'rgba(251, 192, 82, 0.24)',
-    bg: 'radial-gradient(circle at 30% 25%, #3b2d14 0%, #22190b 72%, #171007 100%)',
-    pillText: '#231604',
+    id: 'lime',
+    label: 'Bricky Lime',
+    glow: '#D2F24F',
+    dim: 'rgba(210, 242, 79, 0.24)',
+    bg: 'radial-gradient(circle at 30% 25%, #2e3814 0%, #1b220b 72%, #111606 100%)',
+    pillText: '#1A2107',
+  },
+  {
+    id: 'jade',
+    label: 'OS-X1 Jade',
+    glow: '#97DBA4',
+    dim: 'rgba(151, 219, 164, 0.22)',
+    bg: 'radial-gradient(circle at 30% 25%, #1d3323 0%, #122116 72%, #0b150e 100%)',
+    pillText: '#0E2013',
   },
   {
     id: 'cyan',
@@ -389,65 +437,70 @@ export const CRT_COLOR_OPTIONS: Array<{
     pillText: '#081D24',
   },
   {
+    id: 'ice',
+    label: 'Glacier Ice',
+    glow: '#B5E4FA',
+    dim: 'rgba(181, 228, 250, 0.22)',
+    bg: 'radial-gradient(circle at 30% 25%, #192d3d 0%, #101d28 72%, #0a121a 100%)',
+    pillText: '#0C1E2B',
+  },
+  {
+    id: 'violet',
+    label: 'Lavender',
+    glow: '#C7B8FF',
+    dim: 'rgba(199, 184, 255, 0.22)',
+    bg: 'radial-gradient(circle at 30% 25%, #2b2147 0%, #19122c 72%, #100b1d 100%)',
+    pillText: '#1A1133',
+  },
+  {
     id: 'rose',
-    label: 'Rose',
-    glow: '#FF8FA8',
-    dim: 'rgba(255, 143, 168, 0.24)',
+    label: 'Sakura Rose',
+    glow: '#FF9BB3',
+    dim: 'rgba(255, 155, 179, 0.24)',
     bg: 'radial-gradient(circle at 30% 25%, #3d1d29 0%, #241018 72%, #180a10 100%)',
     pillText: '#280A14',
+  },
+  {
+    id: 'peach',
+    label: 'Peach',
+    glow: '#FFC19E',
+    dim: 'rgba(255, 193, 158, 0.24)',
+    bg: 'radial-gradient(circle at 30% 25%, #3d2419 0%, #25150e 72%, #180d08 100%)',
+    pillText: '#28130A',
+  },
+  {
+    id: 'amber',
+    label: 'Amber',
+    glow: '#FBC052',
+    dim: 'rgba(251, 192, 82, 0.24)',
+    bg: 'radial-gradient(circle at 30% 25%, #3b2d14 0%, #22190b 72%, #171007 100%)',
+    pillText: '#231604',
+  },
+  {
+    id: 'paper',
+    label: 'Warm Ivory',
+    glow: '#F7EFE0',
+    dim: 'rgba(247, 239, 224, 0.22)',
+    bg: 'radial-gradient(circle at 30% 25%, #2f2c27 0%, #1c1a17 72%, #12110f 100%)',
+    pillText: '#1E1B18',
   },
 ];
 
 export const SHELL_ACCENT_OPTIONS: Array<{
-  id: ShellAccentId;
+  id: SubjectColorPreset;
   label: string;
   gradient: string;
   tabBg: string;
   swatch: string;
-}> = [
-  {
-    id: 'terra',
-    label: 'Terracotta',
-    gradient: 'var(--hero-gradient)',
-    tabBg: 'var(--hero-tab)',
-    swatch: '#D4643A',
-  },
-  {
-    id: 'teal',
-    label: 'Teal',
-    gradient: 'linear-gradient(135deg, #2B8D89, #1D6966)',
-    tabBg: '#134A48',
-    swatch: '#2B8D89',
-  },
-  {
-    id: 'cobalt',
-    label: 'Cobalt',
-    gradient: 'linear-gradient(135deg, #355EC9, #24439B)',
-    tabBg: '#182E6B',
-    swatch: '#355EC9',
-  },
-  {
-    id: 'plum',
-    label: 'Plum',
-    gradient: 'linear-gradient(135deg, #744FB8, #553591)',
-    tabBg: '#3A2266',
-    swatch: '#744FB8',
-  },
-  {
-    id: 'sage',
-    label: 'Sage',
-    gradient: 'linear-gradient(135deg, #4B855B, #346342)',
-    tabBg: '#23442D',
-    swatch: '#4B855B',
-  },
-  {
-    id: 'charcoal',
-    label: 'Charcoal',
-    gradient: 'linear-gradient(135deg, #363B42, #23272C)',
-    tabBg: '#171A1E',
-    swatch: '#363B42',
-  },
-];
+  isLight?: boolean;
+}> = SUBJECT_COLOR_PRESETS.map((p) => ({
+  id: p.id,
+  label: p.label,
+  gradient: p.id === 'orange' ? 'var(--hero-gradient)' : p.gradient,
+  tabBg: p.id === 'orange' ? 'var(--hero-tab)' : p.tabBg,
+  swatch: p.swatch,
+  isLight: p.isLightSwatch,
+}));
 
 export const STICKER_TAG_OPTIONS: Array<{
   id: StickerTagId;
@@ -473,7 +526,8 @@ export function getCrtColor(id: CrtColorId) {
 }
 
 export function getShellAccent(id: ShellAccentId) {
-  return SHELL_ACCENT_OPTIONS.find((s) => s.id === id) ?? SHELL_ACCENT_OPTIONS[0];
+  const normalized = normalizeSubjectColor(id, 'orange');
+  return SHELL_ACCENT_OPTIONS.find((s) => s.id === normalized) ?? SHELL_ACCENT_OPTIONS[0];
 }
 
 export function getStickerTag(id: StickerTagId) {
@@ -495,7 +549,7 @@ export const DEFAULT_HERO_CONFIG: HeroConfig = {
   avatarFace: 'happy',
   avatarTint: 'teal',
   crtColor: 'green',
-  shellAccent: 'terra',
+  shellAccent: 'orange',
   customGreeting: '',
   stickerTag: 'none',
 };
@@ -657,6 +711,7 @@ export function resolveHeroConfig(raw?: Partial<HeroConfig> | null): HeroConfig 
       : DEFAULT_HERO_CONFIG.margins;
 
   const pageMargin: PageMarginPreset =
+    raw.pageMargin === 'edge' ||
     raw.pageMargin === 'wide' ||
     raw.pageMargin === 'balanced' ||
     raw.pageMargin === 'cozy' ||
@@ -676,9 +731,7 @@ export function resolveHeroConfig(raw?: Partial<HeroConfig> | null): HeroConfig 
     ? (raw.crtColor as CrtColorId)
     : DEFAULT_HERO_CONFIG.crtColor;
 
-  const shellAccent: ShellAccentId = SHELL_ACCENT_OPTIONS.some((o) => o.id === raw.shellAccent)
-    ? (raw.shellAccent as ShellAccentId)
-    : DEFAULT_HERO_CONFIG.shellAccent;
+  const shellAccent: SubjectColorPreset = normalizeSubjectColor(raw.shellAccent, 'orange');
 
   const stickerTag: StickerTagId = STICKER_TAG_OPTIONS.some((o) => o.id === raw.stickerTag)
     ? (raw.stickerTag as StickerTagId)

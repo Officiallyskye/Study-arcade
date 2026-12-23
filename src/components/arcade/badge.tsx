@@ -2,11 +2,9 @@ import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Banknote,
-  Box,
   CalendarCheck2,
   ChevronLeft,
   ChevronRight,
-  Clapperboard,
   ExternalLink,
   Flame,
   Gamepad2,
@@ -18,6 +16,7 @@ import {
   Shuffle,
   SlidersHorizontal,
   Stethoscope,
+  Target,
   X,
 } from 'lucide-react';
 import {
@@ -69,9 +68,9 @@ export interface BadgeProps {
 }
 
 const MISSION_TABS = [
-  { id: 0 as const, label: 'Mission' },
-  { id: 1 as const, label: 'Quiz' },
-  { id: 2 as const, label: 'Brief' },
+  { id: 0 as const, label: 'Quiz', icon: GraduationCap },
+  { id: 1 as const, label: 'Mission', icon: Target },
+  { id: 2 as const, label: 'Brief', icon: CalendarCheck2 },
 ];
 
 const LCD_MODES = [
@@ -87,10 +86,8 @@ const SHORTCUT_ITEMS: Array<{
 }> = [
   { id: 'nursing', label: 'Nursing', icon: Stethoscope },
   { id: 'tasks', label: 'Tasks', icon: CalendarCheck2 },
-  { id: 'movies', label: 'Movies', icon: Clapperboard },
-  { id: 'games', label: 'Games', icon: Gamepad2 },
+  { id: 'hobby', label: 'Hobby', icon: Gamepad2 },
   { id: 'budget', label: 'Budget', icon: Banknote },
-  { id: 'projects', label: 'Projects', icon: Box },
 ];
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -871,9 +868,9 @@ export const Badge: React.FC<BadgeProps> = ({
   ): 'focus-queue' | 'confidence-radar' | 'priority-review' | null => {
     if (!screenCompanion || screenPrimary?.size === 'wide') return null;
     if (screenCompanion.moduleId === 'auto-companion') {
-      if (tabIdx === 1) return 'confidence-radar';
-      if (tabIdx === 2) return 'priority-review';
-      return 'focus-queue';
+      if (tabIdx === 0) return 'confidence-radar';
+      if (tabIdx === 1) return 'focus-queue';
+      return 'priority-review';
     }
     if (
       screenCompanion.moduleId === 'focus-queue' ||
@@ -885,12 +882,12 @@ export const Badge: React.FC<BadgeProps> = ({
     return null;
   };
 
-  const renderPrimaryMissionCard = (showSwipeNext: boolean) => (
+  const renderPrimaryMissionCard = () => (
     <div className="flex h-full flex-col justify-between">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-pixel text-[10px] font-bold text-terra-deep">DO THIS NOW</span>
+        <span className="font-pixel text-[10px] font-bold text-terra-deep">FOCUS</span>
         {urgentDeck && (
-          <span className="rounded-md border border-outline/25 bg-terra-soft px-1.5 py-0.5 text-[11px] font-semibold text-terra-deep">
+          <span className="text-[11px] font-semibold text-terra-deep">
             #{urgentDeck.taskTag}
           </span>
         )}
@@ -907,77 +904,52 @@ export const Badge: React.FC<BadgeProps> = ({
                 ? `Overdue · ${formatShortDate(urgentTask.due)}`
                 : urgentTask.due
                   ? `Due · ${formatShortDate(urgentTask.due)}`
-                  : 'Scheduled today'}
+                  : 'Today'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-2">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.95, y: 2 }}
-                onClick={() => {
-                  if (!editMode) onStart();
-                }}
-                className="keycap inline-flex min-h-[38px] items-center gap-2 rounded-xl border-2 border-outline bg-terra px-4 py-1 text-sm font-semibold text-white cursor-pointer"
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>Start</span>
-              </motion.button>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95, y: 2 }}
+              onClick={() => {
+                if (!editMode) onStart();
+              }}
+              className="keycap inline-flex min-h-[38px] items-center gap-2 rounded-xl border-2 border-outline bg-terra px-4 py-1 text-sm font-semibold text-white cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              <span>Start</span>
+            </motion.button>
 
-              {onOpenNote && urgentTask.path && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    if (!editMode) onOpenNote(urgentTask.path, e.metaKey || e.ctrlKey);
-                  }}
-                  aria-label="Open task note"
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-line bg-paper px-2.5 py-1 text-xs font-semibold text-foreground hover:border-outline cursor-pointer"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>Note</span>
-                </button>
-              )}
-            </div>
-
-            {showSwipeNext && (
+            {onOpenNote && urgentTask.path && (
               <button
                 type="button"
-                onClick={() => {
-                  if (!editMode) setPage(1);
+                onClick={(e) => {
+                  if (!editMode) onOpenNote(urgentTask.path, e.metaKey || e.ctrlKey);
                 }}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer whitespace-nowrap min-[540px]:hidden"
+                aria-label="Open task note"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-line bg-paper px-2.5 py-1 text-xs font-semibold text-foreground hover:border-outline cursor-pointer"
               >
-                Next: Quiz →
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Note</span>
               </button>
             )}
           </div>
         </>
       ) : (
         <div className="my-2">
-          <p className="font-display text-lg font-semibold text-foreground">All focus tasks done</p>
-          {showSwipeNext && (
-            <button
-              type="button"
-              onClick={() => {
-                if (!editMode) setPage(1);
-              }}
-              className="mt-1 text-xs font-semibold text-teal-deep cursor-pointer"
-            >
-              View Upcoming Quiz →
-            </button>
-          )}
+          <p className="font-display text-lg font-semibold text-foreground">All done</p>
         </div>
       )}
     </div>
   );
 
-  const renderPrimaryQuizCard = (showSwipeNext: boolean) => (
+  const renderPrimaryQuizCard = () => (
     <div className="flex h-full flex-col justify-between">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-pixel text-[10px] font-bold text-teal-deep">UPCOMING QUIZ</span>
+        <span className="font-pixel text-[10px] font-bold text-teal-deep">QUIZ</span>
         {nextQuiz && (
-          <span className="rounded-md border border-outline/25 bg-teal-soft px-1.5 py-0.5 text-[11px] font-semibold text-teal-deep tabular-nums">
+          <span className="text-[11px] font-semibold text-teal-deep tabular-nums">
             in {nextQuiz.daysLeft}d
           </span>
         )}
@@ -990,12 +962,11 @@ export const Badge: React.FC<BadgeProps> = ({
               {nextQuiz.subjectCode} · {nextQuiz.title}
             </p>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-              {formatWeekdayShort(nextQuiz.date)} · {nextQuiz.doneCount}/{nextQuiz.lessonCount}{' '}
-              lessons ready
+              {formatWeekdayShort(nextQuiz.date)} · {nextQuiz.doneCount}/{nextQuiz.lessonCount}
             </p>
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center gap-2 pt-1">
             <motion.button
               type="button"
               whileTap={{ scale: 0.95, y: 2 }}
@@ -1007,49 +978,32 @@ export const Badge: React.FC<BadgeProps> = ({
               <GraduationCap className="h-4 w-4" />
               <span>Review deck</span>
             </motion.button>
-            {showSwipeNext && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!editMode) setPage(2);
-                }}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer whitespace-nowrap min-[540px]:hidden"
-              >
-                Next: Brief →
-              </button>
-            )}
           </div>
         </>
       ) : (
         <div className="my-2">
           <p className="font-display text-lg font-semibold text-foreground">No upcoming quiz</p>
-          <p className="text-xs text-muted-foreground">Add a quiz date to any lesson note.</p>
         </div>
       )}
     </div>
   );
 
-  const renderPrimaryBriefCard = (showSwipeNext: boolean) => (
+  const renderPrimaryBriefCard = () => (
     <div className="flex h-full flex-col justify-between">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-pixel text-[10px] font-bold text-violet-deep">DAILY BRIEF</span>
-        <span className="rounded-md border border-outline/25 bg-violet-soft px-1.5 py-0.5 text-[11px] font-semibold text-violet-deep tabular-nums">
-          {doneLessonsCount}/{totalLessonsCount} ready
+        <span className="font-pixel text-[10px] font-bold text-violet-deep">BRIEF</span>
+        <span className="text-[11px] font-semibold text-violet-deep tabular-nums">
+          {doneLessonsCount}/{totalLessonsCount}
         </span>
       </div>
 
       <div className="my-1.5">
         <p className="font-display text-xl sm:text-[22px] font-bold leading-snug text-foreground line-clamp-2 tabular-nums">
-          {dueTodayCount} due today · {toReviewCount} to review
-        </p>
-        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-          {state.dailyNotesExisting?.includes(today)
-            ? "Today's daily note is active in vault"
-            : "Start today's daily note to log progress"}
+          {dueTodayCount} due · {toReviewCount} review
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-1">
+      <div className="flex items-center gap-2 pt-1">
         <motion.button
           type="button"
           whileTap={{ scale: 0.95, y: 2 }}
@@ -1063,17 +1017,6 @@ export const Badge: React.FC<BadgeProps> = ({
           <CalendarCheck2 className="h-4 w-4" />
           <span>Open daily note</span>
         </motion.button>
-        {showSwipeNext && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!editMode) setPage(0);
-            }}
-            className="text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer whitespace-nowrap min-[540px]:hidden"
-          >
-            ← Mission
-          </button>
-        )}
       </div>
     </div>
   );
@@ -1124,7 +1067,7 @@ export const Badge: React.FC<BadgeProps> = ({
         return (
           <div className="flex h-full flex-col justify-between rounded-[18px] border border-white/15 bg-black/22 p-2">
             <span className="font-pixel text-[10px] text-center text-hero-light tabular-nums">
-              LVL {weekCompletedCount}/7
+              {weekCompletedCount}/7
             </span>
             <div className="mt-2 grid grid-cols-7 gap-1.5 md:hidden">
               {renderWeekButtons(false, false)}
@@ -1139,7 +1082,7 @@ export const Badge: React.FC<BadgeProps> = ({
       return (
         <div className="flex flex-col gap-2 rounded-[18px] border border-white/15 bg-black/22 p-2.5 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-pixel text-[10px] text-hero-light tabular-nums shrink-0 px-1">
-            LVL {weekCompletedCount}/7 · DAILY
+            {weekCompletedCount}/7
           </span>
           <div className="grid flex-1 grid-cols-7 gap-1.5">
             {renderWeekButtons(false, showNumbers)}
@@ -1257,10 +1200,39 @@ export const Badge: React.FC<BadgeProps> = ({
         <div className={`relative z-10 min-w-0 ${marginShellPadding}`}>
           {/* Top Nameplate Bar */}
           <div className="flex min-w-0 items-center justify-between gap-2 pl-5 sm:pl-6">
-            <div className="min-w-0 flex flex-wrap items-center gap-2 text-hero-light">
-              <span className="font-pixel text-[10px] sm:text-[11px] font-bold truncate">
-                PLAYER {state.settings.player || '01'} · {todayDisplay}
-              </span>
+            <div
+              className={`min-w-0 flex flex-wrap items-center gap-1.5 sm:gap-2 ${
+                shellPalette.isLight ? 'text-[#231F1C]' : 'text-hero-light'
+              }`}
+            >
+              {!editMode ? (
+                <button
+                  type="button"
+                  onClick={(e) => onWeekTap(today, e.metaKey || e.ctrlKey)}
+                  title={
+                    state.dailyNotesExisting?.includes(today)
+                      ? `Open today's daily note (${todayDisplay})`
+                      : `Create today's daily note (${todayDisplay})`
+                  }
+                  aria-label={
+                    state.dailyNotesExisting?.includes(today)
+                      ? `Open today's daily note, ${todayDisplay}`
+                      : `Create today's daily note, ${todayDisplay}`
+                  }
+                  className={`pa-btn-hw inline-flex items-center gap-1.5 rounded-lg border-[1.5px] px-2 py-0.5 font-pixel text-[9px] sm:text-[10px] font-bold transition-colors cursor-pointer ${
+                    shellPalette.isLight
+                      ? 'border-[#231F1C]/35 bg-[#231F1C]/10 text-[#231F1C] hover:bg-[#231F1C]/18'
+                      : 'border-white/35 bg-black/18 text-hero-light hover:bg-black/28'
+                  }`}
+                >
+                  <CalendarCheck2 className="h-3 w-3 shrink-0" strokeWidth={2.4} />
+                  <span className="truncate">{todayDisplay}</span>
+                </button>
+              ) : (
+                <span className="font-pixel text-[10px] sm:text-[11px] font-bold truncate">
+                  {todayDisplay}
+                </span>
+              )}
               {sticker.id !== 'none' && (
                 <span
                   className="inline-block -rotate-2 rounded-md border-2 border-outline px-1.5 py-0.5 font-pixel text-[8px] font-bold shadow-[0_2px_0_0_var(--shadow-ink)] whitespace-nowrap"
@@ -1275,7 +1247,9 @@ export const Badge: React.FC<BadgeProps> = ({
               <div className="flex shrink-0 items-center gap-2">
                 {config.hardwareDecor && (
                   <div
-                    className="barcode-strip hidden min-[480px]:block text-hero-light/85"
+                    className={`barcode-strip hidden min-[480px]:block ${
+                      shellPalette.isLight ? 'text-[#231F1C]/75' : 'text-hero-light/85'
+                    }`}
                     aria-hidden="true"
                   />
                 )}
@@ -1286,12 +1260,9 @@ export const Badge: React.FC<BadgeProps> = ({
                     onClick={onOpenModules}
                     aria-label="Customize hero modules"
                     title="Customize console modules"
-                    className="surface-white flex h-10 sm:h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-outline bg-surface-card px-2.5 text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer"
+                    className="surface-white flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border-2 border-outline bg-surface-card text-foreground shadow-[0_3px_0_0_var(--shadow-ink)] cursor-pointer"
                   >
-                    <SlidersHorizontal className="h-4 w-4" strokeWidth={2.2} />
-                    <span className="hidden min-[520px]:inline font-pixel text-[9px] font-bold">
-                      Modules
-                    </span>
+                    <SlidersHorizontal className="h-4.5 w-4.5" strokeWidth={2.2} />
                   </motion.button>
                 )}
                 <motion.button
@@ -1363,20 +1334,23 @@ export const Badge: React.FC<BadgeProps> = ({
                     >
                       {MISSION_TABS.map((t) => {
                         const active = page === t.id;
+                        const TabIcon = t.icon;
                         return (
                           <button
                             key={t.id}
                             type="button"
                             role="tab"
                             aria-selected={active}
+                            aria-label={t.label}
+                            title={t.label}
                             onClick={() => setPage(t.id)}
-                            className={`rounded-t-xl border-b-0 px-3 font-pixel text-[9px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`flex items-center justify-center rounded-t-xl border-b-0 px-3 transition-colors cursor-pointer ${
                               active
                                 ? 'surface-white relative z-10 -mb-[3px] border-[3px] border-outline bg-surface-card pt-1.5 pb-2 text-foreground'
-                                : 'mb-0.5 border-2 border-transparent bg-black/22 pt-1 pb-1 text-hero-light/85 hover:bg-black/32'
+                                : 'mb-0.5 border-2 border-transparent bg-black/22 pt-1.5 pb-1 text-hero-light/85 hover:bg-black/32'
                             }`}
                           >
-                            {t.label}
+                            <TabIcon className="h-4 w-4" strokeWidth={2.3} />
                           </button>
                         );
                       })}
@@ -1415,15 +1389,15 @@ export const Badge: React.FC<BadgeProps> = ({
                       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     >
                       {renderSplitSlide(
-                        renderPrimaryMissionCard(true),
+                        renderPrimaryQuizCard(),
                         resolveCompanionForPage(0),
                       )}
                       {renderSplitSlide(
-                        renderPrimaryQuizCard(true),
+                        renderPrimaryMissionCard(),
                         resolveCompanionForPage(1),
                       )}
                       {renderSplitSlide(
-                        renderPrimaryBriefCard(true),
+                        renderPrimaryBriefCard(),
                         resolveCompanionForPage(2),
                       )}
                     </motion.div>
@@ -1449,13 +1423,13 @@ export const Badge: React.FC<BadgeProps> = ({
               ) : (
                 <div className="surface-white relative w-full min-w-0 overflow-hidden rounded-[20px] border-[3px] border-outline bg-surface-card text-foreground shadow-[inset_0_3px_0_rgba(35,31,28,0.08)]">
                   {screenPrimary?.moduleId === 'quiz-focus'
-                    ? renderSplitSlide(renderPrimaryQuizCard(false), resolveCompanionForPage(1))
+                    ? renderSplitSlide(renderPrimaryQuizCard(), resolveCompanionForPage(0))
                     : screenPrimary?.moduleId === 'daily-brief'
-                      ? renderSplitSlide(renderPrimaryBriefCard(false), resolveCompanionForPage(2))
+                      ? renderSplitSlide(renderPrimaryBriefCard(), resolveCompanionForPage(2))
                       : screenPrimary?.moduleId === 'today-mission'
                         ? renderSplitSlide(
-                            renderPrimaryMissionCard(false),
-                            resolveCompanionForPage(0),
+                            renderPrimaryMissionCard(),
+                            resolveCompanionForPage(1),
                           )
                         : renderSplitSlide(null, resolveCompanionForPage(0))}
                 </div>

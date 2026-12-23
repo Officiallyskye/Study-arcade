@@ -1,0 +1,12 @@
+{
+  "configPath": "Scripts/DailyConfig.md",
+  "showHero": true,
+  "showTracker": false,
+  "showTasks": true,
+  "showNewNotes": true,
+  "showBudget": true,
+  "showReceipts": true,
+  "booting": false,
+  "paused": false,
+  "readingOnOpen": false
+}

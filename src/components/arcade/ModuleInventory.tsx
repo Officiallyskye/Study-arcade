@@ -431,7 +431,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Console Module Organizer"
@@ -439,46 +439,46 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="pa-tray-in relative flex max-h-[84vh] w-full max-w-[780px] flex-col"
+        className="pa-pop-in relative flex max-h-[90vh] w-full max-w-[780px] flex-col"
       >
-        {/* Main Floating Assembly: Cream Arcade Console (Left) + Attached Charcoal Warehouse Drawer (Right) */}
-        <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto md:flex-row md:overflow-visible">
+        {/* Main Floating Assembly: Cream Arcade Console (Left/Top) + Attached Charcoal Warehouse Drawer (Right/Bottom) */}
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto md:flex-row md:overflow-visible">
           {/* LEFT: Hardware Spine + Cream Console Bezel */}
           <div className="flex min-w-0 shrink-0 md:w-[376px]">
-            {/* Thin Hardware Indicator Spine (matches reference left rail) */}
-            <div className="hidden sm:flex w-[64px] shrink-0 flex-col items-center justify-between self-start rounded-l-[18px] border-[3px] border-r-0 border-outline bg-[#E9E3D1] dark:bg-[#2E2C28] px-1.5 py-2.5 shadow-[0_6px_0_0_var(--shadow-ink)] mt-3">
-              <div className="flex flex-col items-center gap-2">
+            {/* Thin Hardware Indicator Spine (visible in both vertical & horizontal layouts) */}
+            <div className="flex w-[48px] sm:w-[64px] shrink-0 flex-col items-center justify-between self-start rounded-l-[16px] sm:rounded-l-[18px] border-[3px] border-r-0 border-outline bg-[#E9E3D1] dark:bg-[#2E2C28] px-1 sm:px-1.5 py-2 sm:py-2.5 shadow-[0_6px_0_0_var(--shadow-ink)] mt-3">
+              <div className="flex flex-col items-center gap-1.5 sm:gap-2">
                 <AvatarFaceScreen
                   face={draft.avatarFace}
                   tint={draft.avatarTint}
                   mood={autoMood}
                   animateBlink={false}
-                  className="h-11 w-11 !border-2"
-                  iconClassName="h-6 w-6"
+                  className="h-9 w-9 sm:h-11 sm:w-11 !border-2"
+                  iconClassName="h-5 w-5 sm:h-6 sm:w-6"
                   onClick={cycleAvatarFace}
                   title="Tap to cycle avatar face"
                   ariaLabel="Cycle avatar face expression"
                 />
-                <div className="w-full rounded-md bg-[#1D2126] px-1 py-0.5 text-center">
-                  <span className="block font-pixel text-[8px] font-bold text-[#FBC052] tabular-nums leading-tight">
+                <div className="w-full rounded-md bg-[#1D2126] px-0.5 sm:px-1 py-0.5 text-center">
+                  <span className="block font-pixel text-[7px] sm:text-[8px] font-bold text-[#FBC052] tabular-nums leading-tight">
                     {String(usedCells).padStart(2, '0')}/16
                   </span>
                 </div>
               </div>
 
-              <div className="my-3 flex flex-col items-center gap-1">
+              <div className="my-2.5 sm:my-3 flex flex-col items-center gap-1">
                 <span
                   className="h-3.5 w-3.5 rounded-full border-2 border-outline"
                   style={{ background: shellPalette.swatch }}
                   title={`Shell: ${shellPalette.label}`}
                 />
-                <span className="font-pixel text-[7px] text-[#5D584F] dark:text-[#B5AFA4] text-center leading-tight">
+                <span className="font-pixel text-[6.5px] sm:text-[7px] text-[#5D584F] dark:text-[#B5AFA4] text-center leading-tight">
                   BAY
                 </span>
               </div>
 
               {/* Hardware speaker grille lines */}
-              <div className="flex w-full flex-col gap-1 px-1" aria-hidden="true">
+              <div className="flex w-full flex-col gap-1 px-0.5 sm:px-1" aria-hidden="true">
                 <span className="h-0.5 w-full rounded-full bg-outline/45" />
                 <span className="h-0.5 w-full rounded-full bg-outline/45" />
                 <span className="h-0.5 w-full rounded-full bg-outline/45" />
@@ -487,28 +487,15 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
             </div>
 
             {/* Cream Arcade Outer Bezel */}
-            <div className="surface-white relative z-10 flex min-w-0 flex-1 flex-col rounded-[22px] border-[3px] border-outline bg-[#FFFCF0] p-3 shadow-[0_7px_0_0_var(--shadow-ink)]">
+            <div className="surface-white relative z-10 flex min-w-0 flex-1 flex-col rounded-[22px] border-[3px] border-outline bg-[#FFFCF0] p-2.5 sm:p-3 shadow-[0_7px_0_0_var(--shadow-ink)]">
               {/* Top Console Bar: Title + Presets */}
               <div className="flex items-center justify-between gap-2 pb-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  {/* Mobile mini avatar trigger (spine hidden on xs) */}
-                  <div className="sm:hidden">
-                    <AvatarFaceScreen
-                      face={draft.avatarFace}
-                      tint={draft.avatarTint}
-                      mood={autoMood}
-                      animateBlink={false}
-                      className="h-8 w-8 !border-2"
-                      iconClassName="h-5 w-5"
-                      onClick={cycleAvatarFace}
-                      title="Cycle face"
-                    />
-                  </div>
                   <div className="min-w-0">
-                    <h2 className="font-display text-base font-bold leading-tight text-[#231F1C] truncate">
+                    <h2 className="font-display text-sm sm:text-base font-bold leading-tight text-[#231F1C] truncate">
                       Console Modules
                     </h2>
-                    <p className="font-pixel text-[8px] text-[#6B665F] tabular-nums truncate">
+                    <p className="font-pixel text-[7.5px] sm:text-[8px] text-[#6B665F] tabular-nums truncate">
                       {usedCells}/16 cells · {activeMarginOption.label} width
                     </p>
                   </div>
@@ -518,14 +505,14 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                   type="button"
                   onClick={() => onOpenChange(false)}
                   aria-label="Close module organizer"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#231F1C] bg-[#F4EFE0] text-[#231F1C] hover:bg-[#FBD9C9] cursor-pointer"
+                  className="pa-btn-hw flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#231F1C] bg-[#F4EFE0] text-[#231F1C] hover:bg-[#FBD9C9] cursor-pointer"
                 >
                   <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>
               </div>
 
               {/* Single-Line Preset Strip (never wraps or collides) */}
-              <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-xl border-2 border-[#231F1C]/15 bg-[#EFE9D8] p-1">
+              <div className="mb-2 sm:mb-2.5 grid grid-cols-3 gap-1 rounded-xl border-2 border-[#231F1C]/15 bg-[#EFE9D8] p-1">
                 {HERO_PRESETS.map((preset) => {
                   const active = draft.preset === preset.id;
                   return (
@@ -533,7 +520,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => handleApplyPreset(preset.config)}
-                      className={`min-h-[30px] rounded-lg px-2 py-1 font-pixel text-[8px] font-bold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                      className={`min-h-[28px] sm:min-h-[30px] rounded-lg px-2 py-1 font-pixel text-[8px] font-bold transition-colors whitespace-nowrap truncate cursor-pointer ${
                         active
                           ? 'bg-[#231F1C] text-[#FFFCF0]'
                           : 'text-[#5A554E] hover:bg-[#FFFCF0]/70 hover:text-[#231F1C]'
@@ -545,8 +532,8 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                 })}
               </div>
 
-              {/* 4x4 Recessed Dark Tactile Bay Matrix */}
-              <div className="grid aspect-[4/3.6] w-full grid-cols-4 grid-rows-4 gap-1.5 rounded-[15px] border-[2.5px] border-[#231F1C] bg-[#1A1E23] p-2 shadow-[inset_0_3px_8px_rgba(0,0,0,0.55)]">
+              {/* 4x4 Recessed Dark Tactile Bay Matrix (identical proportions in vertical & horizontal) */}
+              <div className="grid aspect-[4/3.45] md:aspect-[4/3.6] w-full grid-cols-4 grid-rows-4 gap-1.5 rounded-[14px] border-[2.5px] border-[#231F1C] bg-[#1A1E23] p-1.5 sm:p-2 shadow-[inset_0_3px_8px_rgba(0,0,0,0.55)]">
                 {/* Row 1, Cols 1-2: ID / Face / Greeting Preview Block */}
                 <button
                   type="button"
@@ -562,13 +549,23 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                   <AvatarFaceGlyph
                     expression={resolveAvatarExpression(draft.avatarFace, autoMood)}
                     animateBlink={false}
-                    className="h-6 w-6 shrink-0 text-white"
+                    className={`h-5 w-5 sm:h-6 sm:w-6 shrink-0 ${
+                      shellPalette.isLight ? 'text-[#231F1C]' : 'text-white'
+                    }`}
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="block font-display text-[11px] font-bold leading-tight text-white truncate">
+                    <span
+                      className={`block font-display text-[10.5px] sm:text-[11px] font-bold leading-tight truncate ${
+                        shellPalette.isLight ? 'text-[#231F1C]' : 'text-white'
+                      }`}
+                    >
                       {draft.customGreeting.trim() || autoGreeting}
                     </span>
-                    <span className="block font-pixel text-[7px] text-white/80 truncate">
+                    <span
+                      className={`block font-pixel text-[6.5px] sm:text-[7px] truncate ${
+                        shellPalette.isLight ? 'text-[#231F1C]/75' : 'text-white/80'
+                      }`}
+                    >
                       {sticker.id !== 'none' ? sticker.badgeText : 'TAP TO STYLE'}
                     </span>
                   </div>
@@ -658,10 +655,10 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
             </div>
           </div>
 
-          {/* RIGHT: Attached Metallic Charcoal Warehouse Drawer */}
-          <div className="mt-2 flex min-w-0 flex-1 flex-col md:mt-5 md:-ml-1.5">
-            {/* Folder Tab Ears (matches reference 仓库 drawer tab) */}
-            <div className="flex items-end gap-1 pl-3 pr-2" role="tablist" aria-label="Organizer sections">
+          {/* RIGHT / BOTTOM: Attached Metallic Charcoal Warehouse Drawer (aligned flush with cream bezel in vertical & horizontal) */}
+          <div className="pl-[48px] sm:pl-[64px] md:pl-0 -mt-1 flex min-w-0 flex-1 flex-col md:mt-5 md:-ml-1.5">
+            {/* Folder Tab Ears (identical attached drawer silhouette on portrait & landscape) */}
+            <div className="flex items-end gap-1 pl-3 pr-2 pt-2.5 md:pt-0" role="tablist" aria-label="Organizer sections">
               {(
                 [
                   { id: 'parts', label: 'Parts', icon: Layers },
@@ -678,7 +675,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-t-xl border-[2.5px] border-b-0 border-outline px-3 py-1 font-pixel text-[8px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[30px] sm:min-h-[32px] items-center gap-1.5 rounded-t-xl border-[2.5px] border-b-0 border-outline px-2.5 sm:px-3 py-1 font-pixel text-[8px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? 'relative z-20 -mb-[3px] bg-[#2D323A] text-[#FFFCF0] pb-1.5'
                         : 'bg-[#464D57] text-[#C8CFD8] hover:bg-[#3A4049]'
@@ -692,9 +689,9 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
             </div>
 
             {/* Drawer Body */}
-            <div className="flex min-h-[305px] flex-1 flex-col justify-between rounded-[18px] md:rounded-l-none md:rounded-r-[20px] border-[3px] border-outline bg-[#2D323A] p-3 text-[#F3EFE6] shadow-[0_7px_0_0_var(--shadow-ink)]">
+            <div className="flex min-h-[260px] md:min-h-[305px] flex-1 flex-col justify-between rounded-[18px] md:rounded-l-none md:rounded-r-[20px] border-[3px] border-outline bg-[#2D323A] p-2.5 sm:p-3 text-[#F3EFE6] shadow-[0_6px_0_0_var(--shadow-ink)] md:shadow-[0_7px_0_0_var(--shadow-ink)]">
               {activeTab === 'parts' && (
-                <div className="flex flex-1 flex-col justify-between gap-2.5">
+                <div key="parts" className="pa-screen-in flex flex-1 flex-col justify-between gap-2.5">
                   {/* Top filter header */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -846,7 +843,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
               )}
 
               {activeTab === 'style' && (
-                <div className="flex max-h-[300px] flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+                <div key="style" className="pa-screen-in flex max-h-[290px] md:max-h-[300px] flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
                   {/* Face Expression Picker */}
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
@@ -916,10 +913,15 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                     </div>
 
                     <div>
-                      <span className="mb-1.5 block font-pixel text-[8px] font-bold text-[#C8CFD8]">
-                        CRT PHOSPHOR
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="mb-1.5 flex items-center justify-between gap-1">
+                        <span className="font-pixel text-[8px] font-bold text-[#C8CFD8]">
+                          SCREEN ({CRT_COLOR_OPTIONS.length})
+                        </span>
+                        <span className="text-[9.5px] text-[#9BA3AE] truncate">
+                          {crtPalette.label}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1">
                         {CRT_COLOR_OPTIONS.map((c) => {
                           const active = draft.crtColor === c.id;
                           return (
@@ -928,14 +930,14 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                               type="button"
                               onClick={() => updateDraft((prev) => ({ ...prev, crtColor: c.id }))}
                               title={c.label}
-                              aria-label={`CRT color ${c.label}`}
-                              className={`flex h-6 items-center gap-1 rounded-md border-2 bg-[#161A1E] px-1.5 font-pixel text-[7px] font-bold cursor-pointer ${
-                                active ? 'border-[#FFFCF0]' : 'border-[#3D444E]'
+                              aria-label={`CRT screen color ${c.label}`}
+                              className={`flex h-6 items-center justify-center rounded-md border-2 bg-[#161A1E] cursor-pointer ${
+                                active ? 'border-[#FFFCF0] scale-105' : 'border-[#3D444E] hover:border-white/60'
                               }`}
                               style={{ color: c.glow }}
                             >
                               <span
-                                className="h-2 w-2 rounded-full"
+                                className="h-2.5 w-2.5 rounded-full"
                                 style={{ backgroundColor: c.glow }}
                               />
                             </button>
@@ -945,12 +947,17 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                     </div>
                   </div>
 
-                  {/* Console Shell Accent */}
+                  {/* Console Shell Accent (32 unified presets, identical 8-column grid in vertical & horizontal) */}
                   <div>
-                    <span className="mb-1.5 block font-pixel text-[8px] font-bold text-[#C8CFD8]">
-                      CONSOLE SHELL
-                    </span>
-                    <div className="grid grid-cols-6 gap-1.5">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="font-pixel text-[8px] font-bold text-[#C8CFD8]">
+                        CONSOLE SHELL ({SHELL_ACCENT_OPTIONS.length})
+                      </span>
+                      <span className="text-[10px] text-[#9BA3AE] truncate">
+                        {shellPalette.label}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-8 gap-1.5">
                       {SHELL_ACCENT_OPTIONS.map((s) => {
                         const active = draft.shellAccent === s.id;
                         return (
@@ -960,12 +967,19 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                             onClick={() => updateDraft((prev) => ({ ...prev, shellAccent: s.id }))}
                             title={s.label}
                             aria-label={`Shell color ${s.label}`}
-                            className={`flex h-7 items-center justify-center rounded-lg border-2 cursor-pointer ${
+                            className={`pa-btn-hw flex h-7 items-center justify-center rounded-lg border-2 cursor-pointer ${
                               active ? 'border-[#FFFCF0] ring-1 ring-[#FFFCF0]' : 'border-[#16191D]'
                             }`}
                             style={{ backgroundColor: s.swatch }}
                           >
-                            {active && <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+                            {active && (
+                              <Check
+                                className={`h-3.5 w-3.5 ${
+                                  s.isLight ? 'text-[#231F1C]' : 'text-white'
+                                }`}
+                                strokeWidth={3}
+                              />
+                            )}
                           </button>
                         );
                       })}
@@ -1021,7 +1035,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
               )}
 
               {activeTab === 'screen' && (
-                <div className="flex flex-1 flex-col justify-between gap-3">
+                <div key="screen" className="pa-screen-in flex flex-1 flex-col justify-between gap-3">
                   {/* Whole-Screen Side Margin Selector + Visual Preview */}
                   <div>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -1048,7 +1062,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-5 gap-1">
                       {PAGE_MARGIN_OPTIONS.map((opt) => {
                         const active = draft.pageMargin === opt.id;
                         return (
@@ -1062,7 +1076,7 @@ export const ModuleInventory: React.FC<ModuleInventoryProps> = ({
                                 margins: opt.innerMargin,
                               }))
                             }
-                            className={`min-h-[34px] rounded-lg border-2 px-1 py-1 font-pixel text-[7px] font-bold whitespace-nowrap cursor-pointer ${
+                            className={`min-h-[34px] rounded-lg border-2 px-0.5 py-1 font-pixel text-[6.5px] sm:text-[7px] font-bold whitespace-nowrap truncate cursor-pointer ${
                               active
                                 ? 'border-[#FFFCF0] bg-[#FFFCF0] text-[#231F1C]'
                                 : 'border-[#444C56] bg-[#22262C] text-[#C8CFD8] hover:border-white/50'

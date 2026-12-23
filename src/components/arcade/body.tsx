@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Banknote,
-  Box,
   CalendarPlus,
   Check,
   ChevronDown,
   ChevronRight,
   CircleCheck,
-  Clapperboard,
   Gamepad2,
   Play,
   Shuffle,
@@ -25,6 +23,7 @@ import {
   getUnplannedDeadlines,
   pickSurpriseReviewLesson,
 } from '@/src/lib/arcade';
+import { SubjectItemIcon } from '@/src/components/arcade/SubjectItemIcon';
 
 interface ContinueProps {
   lesson: ContinueLesson;
@@ -33,9 +32,10 @@ interface ContinueProps {
 }
 
 export const Continue: React.FC<ContinueProps> = ({ lesson, today, onStep }) => {
-  const editedMeta = [
+  const dateISO = lesson.createdISO ?? lesson.lastEditedISO;
+  const metaLine = [
     lesson.subjectCode,
-    lesson.lastEditedISO ? formatRelativeEdit(lesson.lastEditedISO, today) : undefined,
+    dateISO ? formatRelativeEdit(dateISO, today) : undefined,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -59,37 +59,15 @@ export const Continue: React.FC<ContinueProps> = ({ lesson, today, onStep }) => 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-[10px] text-muted-foreground">Continue</span>
-            {editedMeta && (
+            {metaLine && (
               <span className="truncate text-[11px] font-medium text-muted-foreground">
-                {editedMeta}
+                {metaLine}
               </span>
             )}
           </div>
-          <p className="font-display text-lg font-semibold leading-tight text-foreground truncate">
+          <p className="mt-0.5 font-display text-lg font-semibold leading-tight text-foreground truncate">
             {lesson.title}
           </p>
-
-          <div className="mt-2 flex items-center gap-2.5">
-            <div className="flex flex-1 gap-1" aria-label={`${lesson.step} of ${lesson.total} steps`}>
-              {Array.from({ length: Math.max(1, lesson.total) }).map((_, i) => {
-                const filled = i < lesson.step;
-                return (
-                  <motion.span
-                    key={i}
-                    initial={false}
-                    animate={{ scale: filled ? 1 : 0.92 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-                    className={`h-2 flex-1 rounded-[3px] transition-colors ${
-                      filled ? 'bg-terra' : 'bg-terra-soft'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-            <span className="font-pixel text-[10px] font-bold text-terra-deep tabular-nums shrink-0">
-              {lesson.step}/{lesson.total}
-            </span>
-          </div>
         </div>
       </div>
 
@@ -169,16 +147,10 @@ export const Queue: React.FC<QueueProps> = ({
       aria-label="Queue Control Panel"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="hw-screw" aria-hidden="true" />
-          <h2 className="font-pixel text-xs font-bold text-muted-foreground">Queue</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-            {openTasks.length} to do
-          </span>
-          <span className="hw-screw" aria-hidden="true" />
-        </div>
+        <h2 className="font-pixel text-xs font-bold text-muted-foreground">Queue</h2>
+        <span className="font-pixel text-xs font-bold text-muted-foreground tabular-nums">
+          {openTasks.length}
+        </span>
       </div>
 
       <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-2xl border-2 border-line bg-background/70 p-1">
@@ -209,8 +181,8 @@ export const Queue: React.FC<QueueProps> = ({
               <span className="relative z-10">{item.label}</span>
               {item.count !== undefined && (
                 <span
-                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                    active ? 'bg-terra-soft text-terra-deep' : 'bg-line text-muted-foreground'
+                  className={`relative z-10 text-[11px] font-bold tabular-nums ${
+                    active ? 'text-terra-deep' : 'text-muted-foreground'
                   }`}
                 >
                   {item.count}
@@ -318,15 +290,16 @@ export const Queue: React.FC<QueueProps> = ({
                         >
                           {task.title}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
                           <span
-                            className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                              isOverdue
-                                ? 'bg-terra-soft text-terra-deep'
-                                : 'bg-teal-soft text-teal-deep'
+                            className={`font-semibold ${
+                              isOverdue ? 'text-terra-deep' : 'text-teal-deep'
                             }`}
                           >
                             {statusLabel}
+                          </span>
+                          <span className="text-muted-foreground" aria-hidden="true">
+                            ·
                           </span>
                           <span className="font-medium text-muted-foreground">
                             #{getDeckCode(task.subjectId)}
@@ -504,19 +477,25 @@ export const Queue: React.FC<QueueProps> = ({
 const DOCK_APPS = [
   { id: 'nursing', label: 'Nursing', icon: Stethoscope, tone: 'terra' as const },
   { id: 'tasks', label: 'Tasks', icon: CircleCheck, tone: 'teal' as const },
-  { id: 'movies', label: 'Movies', icon: Clapperboard, tone: 'terra' as const },
-  { id: 'games', label: 'Games', icon: Gamepad2, tone: 'teal' as const },
-  { id: 'budget', label: 'Budget', icon: Banknote, tone: 'terra' as const },
-  { id: 'projects', label: 'Projects', icon: Box, tone: 'teal' as const },
+  { id: 'hobby', label: 'Hobby', icon: Gamepad2, tone: 'terra' as const },
+  { id: 'budget', label: 'Budget', icon: Banknote, tone: 'teal' as const },
 ];
 
 interface DockProps {
   onNavigate?: (appId: string, newLeaf?: boolean) => void;
+  dockIcons?: Record<string, string>;
+  activeAppId?: string;
   sticky?: boolean;
 }
 
-export const Dock: React.FC<DockProps> = ({ onNavigate, sticky = false }) => {
-  const [activeApp, setActiveApp] = useState<string>('nursing');
+export const Dock: React.FC<DockProps> = ({
+  onNavigate,
+  dockIcons,
+  activeAppId,
+  sticky = false,
+}) => {
+  const [localActiveApp, setLocalActiveApp] = useState<string>('nursing');
+  const activeApp = activeAppId ?? localActiveApp;
 
   return (
     <motion.nav
@@ -533,6 +512,7 @@ export const Dock: React.FC<DockProps> = ({ onNavigate, sticky = false }) => {
       <div className="flex items-center gap-1 md:gap-2">
         {DOCK_APPS.map((app) => {
           const Icon = app.icon;
+          const customIcon = dockIcons?.[app.id];
           const isActive = activeApp === app.id;
           return (
             <motion.button
@@ -541,7 +521,7 @@ export const Dock: React.FC<DockProps> = ({ onNavigate, sticky = false }) => {
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.9 }}
               onClick={(e) => {
-                setActiveApp(app.id);
+                setLocalActiveApp(app.id);
                 onNavigate?.(app.id, e.metaKey || e.ctrlKey);
               }}
               className="flex min-h-[48px] w-[50px] md:w-[60px] flex-col items-center justify-center gap-1 rounded-2xl py-0.5 cursor-pointer"
@@ -562,7 +542,15 @@ export const Dock: React.FC<DockProps> = ({ onNavigate, sticky = false }) => {
                     className="absolute inset-0 bg-foreground"
                   />
                 )}
-                <Icon className="relative z-10 h-4.5 w-4.5 md:h-5 md:w-5" strokeWidth={2.1} />
+                {customIcon ? (
+                  <SubjectItemIcon
+                    name={customIcon}
+                    className="relative z-10 h-4.5 w-4.5 md:h-5 md:w-5"
+                    strokeWidth={2.1}
+                  />
+                ) : (
+                  <Icon className="relative z-10 h-4.5 w-4.5 md:h-5 md:w-5" strokeWidth={2.1} />
+                )}
               </span>
               <span
                 className={`text-[10px] md:text-[11px] leading-none whitespace-nowrap ${

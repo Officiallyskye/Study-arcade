@@ -1,17 +1,6 @@
 import React from 'react';
-import {
-  Atom,
-  BookOpen,
-  Box,
-  Brain,
-  Calculator,
-  Dna,
-  FlaskConical,
-  HeartPulse,
-  Microscope,
-  Stethoscope,
-} from 'lucide-react';
 import { DeckIconName } from '@/src/lib/arcade';
+import { SubjectItemIcon } from './SubjectItemIcon';
 
 export const DECK_ICON_OPTIONS: Array<{ id: DeckIconName; label: string }> = [
   { id: 'stethoscope', label: 'Nursing' },
@@ -27,30 +16,14 @@ export const DECK_ICON_OPTIONS: Array<{ id: DeckIconName; label: string }> = [
 ];
 
 export const DeckIcon: React.FC<{
-  name: DeckIconName;
+  name: DeckIconName | string;
   className?: string;
   strokeWidth?: number;
-}> = ({ name, className = 'h-7 w-7', strokeWidth = 2.1 }) => {
-  switch (name) {
-    case 'stethoscope':
-      return <Stethoscope className={className} strokeWidth={strokeWidth} />;
-    case 'flask-conical':
-      return <FlaskConical className={className} strokeWidth={strokeWidth} />;
-    case 'box':
-      return <Box className={className} strokeWidth={strokeWidth} />;
-    case 'brain':
-      return <Brain className={className} strokeWidth={strokeWidth} />;
-    case 'atom':
-      return <Atom className={className} strokeWidth={strokeWidth} />;
-    case 'dna':
-      return <Dna className={className} strokeWidth={strokeWidth} />;
-    case 'calculator':
-      return <Calculator className={className} strokeWidth={strokeWidth} />;
-    case 'heart-pulse':
-      return <HeartPulse className={className} strokeWidth={strokeWidth} />;
-    case 'microscope':
-      return <Microscope className={className} strokeWidth={strokeWidth} />;
-    case 'book-open':
-      return <BookOpen className={className} strokeWidth={strokeWidth} />;
-  }
-};
+}> = ({ name, className = 'h-7 w-7', strokeWidth = 2.1 }) => (
+  <SubjectItemIcon
+    name={name}
+    className={className}
+    imageClassName={`${className} rounded-md object-contain`}
+    strokeWidth={strokeWidth}
+  />
+);

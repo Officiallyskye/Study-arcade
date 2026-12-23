@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { ArcadeState, createInitialState, iso } from './arcade';
 import { resolveHeroConfig } from './hero-modules';
+import { normalizeProjectStatus, normalizeTaskPriority } from './tasks-hub';
 
 const STORAGE_KEY = 'pocket-arcade-obsidian-v1';
 const listeners = new Set<() => void>();
@@ -21,9 +22,37 @@ function readState(): ArcadeState {
       if (mergedSettings.heroConfig) {
         mergedSettings.heroConfig = resolveHeroConfig(mergedSettings.heroConfig);
       }
+      const rawProjects =
+        Array.isArray(parsed.projects) && parsed.projects.length > 0
+          ? parsed.projects
+          : fallback.projects ?? [];
+      const normalizedProjects = rawProjects.map((p) => ({
+        ...p,
+        status: normalizeProjectStatus((p as { status?: unknown }).status),
+        priority: normalizeTaskPriority((p as { priority?: unknown }).priority),
+      }));
+      const rawTasks = Array.isArray(parsed.tasks) ? parsed.tasks : fallback.tasks;
+      const normalizedTasks = rawTasks.map((t) => ({
+        ...t,
+        priority: normalizeTaskPriority((t as { priority?: unknown }).priority),
+      }));
       cachedState = {
         ...fallback,
         ...parsed,
+        tasks: normalizedTasks,
+        projects: normalizedProjects,
+        hobbyEntries:
+          Array.isArray(parsed.hobbyEntries) && parsed.hobbyEntries.length > 0
+            ? parsed.hobbyEntries
+            : fallback.hobbyEntries,
+        budgetEntries:
+          Array.isArray(parsed.budgetEntries) && parsed.budgetEntries.length > 0
+            ? parsed.budgetEntries
+            : fallback.budgetEntries,
+        dailyCheckIns:
+          parsed.dailyCheckIns && typeof parsed.dailyCheckIns === 'object'
+            ? parsed.dailyCheckIns
+            : fallback.dailyCheckIns,
         settings: mergedSettings,
       };
     }
